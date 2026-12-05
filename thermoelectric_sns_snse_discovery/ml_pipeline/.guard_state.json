@@ -7,5 +7,8 @@
   "created": "2026-12-05",
   "overrides_consumed": [
     "- Override: final test - user approved a second evaluation 2026-12-05 - reason: Raj added new datasets and chose \"New test from new papers\": a fresh one-time test of ~20 % of the rows of papers absent from sysTEm/ESTM, grouped by DOI; the 5 v1 test compositions (already used once) move into training. v1 results kept in final_test_v1.json."
-  ]
+  ],
+  "used_fingerprints": {
+    "89d6f308d612d38a91c73dbc5f19247005e49accb2b1205d189ea1e32fdbfb77": 1
+  }
 }

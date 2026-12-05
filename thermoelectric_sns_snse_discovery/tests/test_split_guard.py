@@ -54,3 +54,20 @@ def test_override_allows_exactly_one_more_evaluation(tmp_path):
     # re-running the split keeps the record of spent overrides
     guard.split(df, target="y", group_col="g", test_size=0.2, val_size=0.0, state_dir=tmp_path)
     assert len(json.loads((tmp_path / guard.STATE_FILE).read_text())["overrides_consumed"]) == 1
+
+
+def test_used_test_set_stays_used_after_splitting_away_and_back(tmp_path):
+    df = pd.DataFrame({"g": np.repeat(np.arange(10), 2), "x": np.arange(20.0), "y": np.arange(20.0)})
+    md = tmp_path / "PIPELINE.md"
+    md.write_text("# log\n")
+    mae = lambda a, b: float(np.mean(np.abs(a - b)))  # noqa: E731
+    kw = dict(target="y", metric_fn=mae, state_dir=tmp_path, pipeline_md=md)
+    split = lambda seed: guard.split(df, target="y", group_col="g", test_size=0.2, val_size=0.0,  # noqa: E731
+                                     seed=seed, state_dir=tmp_path)[2]
+    test_a = split(0)
+    guard.final_test(lambda X: X["x"].to_numpy(), test_a, **kw)
+    test_b = split(1)
+    assert guard._fingerprint(test_b) != guard._fingerprint(test_a)
+    test_a = split(0)
+    with pytest.raises(guard.TestSetAlreadyUsed):
+        guard.final_test(lambda X: X["x"].to_numpy(), test_a, **kw)

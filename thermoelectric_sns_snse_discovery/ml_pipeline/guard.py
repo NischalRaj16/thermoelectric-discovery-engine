@@ -150,17 +150,20 @@ def split(
     state_dir = Path(state_dir)
     state_dir.mkdir(parents=True, exist_ok=True)
     fp = _fingerprint(test)
-    touches, consumed = 0, []
+    consumed, used = [], {}
     if (state_dir / STATE_FILE).is_file():
         old = json.loads((state_dir / STATE_FILE).read_text())
         consumed = list(old.get("overrides_consumed", []))  # a used override never becomes valid again
-        if old.get("test_fingerprint") == fp:
-            touches = int(old.get("test_touches", 0))  # same test set: it stays used
+        used = dict(old.get("used_fingerprints", {}))  # every test set ever evaluated, with its touches
+        if old.get("test_touches", 0) and old.get("test_fingerprint"):
+            used[old["test_fingerprint"]] = max(int(old["test_touches"]), int(used.get(old["test_fingerprint"], 0)))
+    touches = int(used.get(fp, 0))  # a test set used before stays used, even after splitting away and back
     (state_dir / STATE_FILE).write_text(json.dumps({
         "test_fingerprint": fp,
         "n_test": int(len(test)),
         "test_touches": touches,
         "overrides_consumed": consumed,
+        "used_fingerprints": used,
         "duplicates_dropped": int(dropped),
         "split": kind,
         "created": date.today().isoformat(),
@@ -225,6 +228,7 @@ def final_test(
 
     # consumed as soon as the model sees the test features, even if a callback then fails
     state["test_touches"] += 1
+    state.setdefault("used_fingerprints", {})[state["test_fingerprint"]] = state["test_touches"]
     state_path.write_text(json.dumps(state, indent=2))
     features = test.drop(columns=[target])
     score = float(metric_fn(test[target].to_numpy(), np.asarray(predict_fn(features))))
