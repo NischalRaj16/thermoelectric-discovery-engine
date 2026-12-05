@@ -146,3 +146,18 @@ SnSe and SnS emulators from a separate clone of https://github.com/airannims/TEG
 (Apache-2.0; Li et al., *Nature* 2026, doi 10.1038/s41586-026-10223-1). It re-declares TEGNet's
 small network layout and input/output normalisation so the weights can be loaded; no TEGNet
 files are copied into this repository.
+
+## KRICT DFT table read by the SnS/SnSe engine (not copied)
+
+`thermoelectric_sns_snse_discovery/src/tesd/dft_descriptors.py` reads the upstream
+`1_predicting_new_compositions/Results_Summary_Final.xlsx` (section 1) in place to build optional
+band-structure descriptors, and reuses the Sn-vacancy supercell values from the upstream
+`feature2.py`. The file is not copied into the engine. Because the upstream licence is unresolved
+(section 1), the "dft" feature group is off by default; models trained with it need the file at
+run time. Cite Lee et al., JACS 2022, 144, 13748 if you use those descriptors.
+
+## Materials Project (optional phase context)
+
+`thermoelectric_sns_snse_discovery/src/tesd/stability.py` queries the Materials Project API
+(data CC BY 4.0; cite Jain et al., APL Mater. 2013, 1, 011002) with the user's own key and caches
+the responses in `config/mp_cache_systems.json`.

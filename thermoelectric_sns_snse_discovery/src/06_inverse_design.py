@@ -33,9 +33,12 @@ def implied_n(row, eta=0.3):
 
 
 def run(models_dir, out_dir, mode="max_zT", prop="zT_mean", target=None, hosts=("SnS", "SnSe"),
-        crystal="poly", batch_g=10.0, maxiter=15, top=5, allow_synthetic=False, use_nn=None, log=print):
+        crystal="poly", batch_g=10.0, maxiter=15, top=5, allow_synthetic=False, use_nn=None, log=print,
+        vacancy=False):
     pred = Predictor(models_dir, allow_synthetic=allow_synthetic, use_nn=use_nn)
     fams = enumerate_families(hosts=hosts, is_single_crystal=1 if crystal == "single" else 0)
+    for f in fams:
+        f.vacancy = vacancy
     log(f"optimising {len(fams)} dopant families ({mode})")
     res = inverse_design(pred.predict, fams, mode=mode, target=target, prop=prop, maxiter=maxiter)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -59,6 +62,7 @@ def main(argv=None):
     ap.add_argument("--host", choices=["SnS", "SnSe"])
     ap.add_argument("--crystal", choices=["poly", "single"], default="poly")
     ap.add_argument("--batch-g", type=float, default=10.0)
+    ap.add_argument("--vacancy", action="store_true", help="also optimise the Sn-site vacancy (0-3 %)")
     ap.add_argument("--maxiter", type=int, default=15)
     ap.add_argument("--top", type=int, default=5)
     ap.add_argument("--no-nn", action="store_true")
@@ -68,7 +72,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     hosts = (a.host,) if a.host else ("SnS", "SnSe")
     res, prec = run(Path(a.models), Path(a.out), a.mode, a.prop, a.target, hosts, a.crystal, a.batch_g,
-                    a.maxiter, a.top, a.allow_synthetic, (False if a.no_nn else None))
+                    a.maxiter, a.top, a.allow_synthetic, (False if a.no_nn else None),
+                    vacancy=a.vacancy)
     cols = ["formula", "doping_class", "carriers", "tuner", "anion_alloy", "x", "z", "y", "zT_avg", "zT_peak", "zT_spread",
             "n_implied_cm3_eta0.3", "valid"]
     print(res.head(a.top * 2)[cols].to_string(index=False, float_format=lambda v: f"{v:.4g}"))

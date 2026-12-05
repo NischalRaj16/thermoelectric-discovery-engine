@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from .composition import SiteComposition, to_sites, is_target_family
+from .dft_descriptors import DFT_FEATURES, dft_features
 from .constants import HALOGENS, ISOVALENT_CATION, N_TYPE_CATION, P_TYPE_CATION
 from .elements_table import PROPERTY_NAMES, atomic_mass, element_props, vec_sp
 from .stoichiometry import gamma_mass, gamma_radius
@@ -54,7 +55,7 @@ def gamma_mass_generic(comp: Dict[str, float]) -> float:
 
 def site_features(comp: Dict[str, float]) -> Dict[str, float]:
     keys = ["is_target", "host_SnS", "host_SnSe", "x_p", "x_n", "z_Pb", "z_Mg", "z_other",
-            "y_S", "y_Se", "y_Te", "y_hal", "dVEC_cation", "dVEC_anion", "gamma_R", "carrier_sign"]
+            "y_S", "y_Se", "y_Te", "y_hal", "dVEC_cation", "dVEC_anion", "gamma_R", "carrier_sign", "v_Sn"]
     out = {k: 0.0 for k in keys}
     if not is_target_family(comp):
         return out
@@ -80,6 +81,7 @@ def site_features(comp: Dict[str, float]) -> Dict[str, float]:
     except KeyError:
         out["gamma_R"] = np.nan
     out["carrier_sign"] = float(np.sign(out["x_p"] - out["x_n"] - out["y_hal"]))
+    out["v_Sn"] = float(sc.vacancy)
     return out
 
 
@@ -87,6 +89,10 @@ def featurise_composition(comp: Dict[str, float]) -> Dict[str, float]:
     d = magpie_style(comp)
     d["gamma_M"] = gamma_mass_generic(comp)
     d.update(site_features(comp))
+    if is_target_family(comp):
+        d.update(dft_features(to_sites(comp)))
+    else:
+        d.update({k: np.nan for k in DFT_FEATURES})
     return d
 
 

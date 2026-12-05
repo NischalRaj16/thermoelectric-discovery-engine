@@ -98,9 +98,11 @@ def composition_key(comp: Dict[str, float], ndigits: int = 4) -> str:
 # ---------------------------------------------------------------------------
 @dataclass
 class SiteComposition:
-    """Per-formula-unit site occupancies, cation and anion sites each sum to 1."""
+    """Per-formula-unit site occupancies. cation and anion each sum to 1 (relative occupancy
+    of the occupied sites); vacancy is the fraction of empty cation sites (Sn1-v Q)."""
     cation: Dict[str, float]
     anion: Dict[str, float]
+    vacancy: float = 0.0
 
     @property
     def host(self) -> str:
@@ -125,13 +127,15 @@ class SiteComposition:
         cat_order = ["Sn"] + sorted(k for k in self.cation if k != "Sn")
         ha = self.host_anion
         an_order = ([ha] if ha else []) + sorted(k for k in self.anion if k != ha)
-        return part(self.cation, cat_order) + part(self.anion, an_order)
+        occ = 1.0 - self.vacancy
+        return part({k: v * occ for k, v in self.cation.items()}, cat_order) + part(self.anion, an_order)
 
     def as_atomic(self) -> Dict[str, float]:
         out: Dict[str, float] = {}
-        for d in (self.cation, self.anion):
+        occ = 1.0 - self.vacancy
+        for d, f in ((self.cation, occ), (self.anion, 1.0)):
             for k, v in d.items():
-                out[k] = out.get(k, 0.0) + v
+                out[k] = out.get(k, 0.0) + v * f
         return out
 
 
@@ -148,8 +152,11 @@ def to_sites(comp: Dict[str, float], ratio_tol: float = 0.12) -> Optional[SiteCo
         return None
     if abs(nc / na - 1.0) > ratio_tol:
         return None
+    # Cation deficit is read as Sn-site vacancy. A cation excess (e.g. nominal "Na0.01SnSe")
+    # is usually an added dopant, not an anion vacancy, so it is not turned into a feature.
+    vac = max(0.0, 1.0 - nc / na)
     return SiteComposition({k: v / nc for k, v in cation.items()},
-                           {k: v / na for k, v in anion.items()})
+                           {k: v / na for k, v in anion.items()}, round(vac, 6))
 
 
 def is_target_family(comp: Dict[str, float], w: CompositionWindows = DEFAULT_WINDOWS) -> bool:
@@ -184,6 +191,7 @@ class Candidate:
     anion_alloy: Optional[Tuple[str, float]] = None  # (X, y)
     is_single_crystal: int = 0
     axis: str = "none"                         # 'a'|'b'|'c'|'none'
+    vacancy: float = 0.0                       # Sn-site vacancy fraction v in Sn1-v
 
     @property
     def x(self) -> float:
@@ -206,7 +214,7 @@ class Candidate:
         an = {q: 1.0 - self.y}
         if self.anion_alloy:
             an[self.anion_alloy[0]] = self.anion_alloy[1]
-        return SiteComposition(cat, an)
+        return SiteComposition(cat, an, self.vacancy)
 
     @property
     def formula(self) -> str:
@@ -257,6 +265,8 @@ def validate_candidate(c: Candidate, w: CompositionWindows = DEFAULT_WINDOWS,
         errs.append(f"Sn site {1 - c.x - c.z:.3f} < {w.min_sn_site}")
     if 1.0 - c.y < w.min_host_anion - 1e-9:
         errs.append(f"host anion {1 - c.y:.3f} < {w.min_host_anion}")
+    if not w.v_sn.contains(c.vacancy):
+        errs.append(f"Sn vacancy {c.vacancy:.4g} outside [{w.v_sn.lo}, {w.v_sn.hi}]")
     if c.axis not in ("a", "b", "c", "none"):
         errs.append(f"axis {c.axis!r} invalid")
     if c.is_single_crystal == 0 and c.axis != "none":
@@ -267,7 +277,7 @@ def validate_candidate(c: Candidate, w: CompositionWindows = DEFAULT_WINDOWS,
 def candidate_from_formula(formula: str, is_single_crystal: int = 0,
                            axis: Optional[str] = None) -> Candidate:
     """Build a Candidate from a site formula such as 'Sn0.97Na0.01Pb0.02S0.91Se0.09'."""
-    sc = to_sites(parse_formula(formula), ratio_tol=0.02)
+    sc = to_sites(parse_formula(formula), ratio_tol=0.05)
     if sc is None or sc.host == "other":
         raise FormulaError(f"{formula!r} is not a SnS/SnSe site formula")
     carriers = {k: v for k, v in sc.cation.items() if k in P_TYPE_CATION + N_TYPE_CATION}
@@ -286,4 +296,4 @@ def candidate_from_formula(formula: str, is_single_crystal: int = 0,
     return Candidate(host=sc.host, carriers=carriers,
                      tuner=tuners[0] if tuners else None,
                      anion_alloy=alloys[0] if alloys else None,
-                     is_single_crystal=int(is_single_crystal), axis=axis)
+                     is_single_crystal=int(is_single_crystal), axis=axis, vacancy=sc.vacancy)

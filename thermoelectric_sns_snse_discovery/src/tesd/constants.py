@@ -59,6 +59,7 @@ class CompositionWindows:
         ("SnSe", "Te"): Window(0.03, 0.15, "UNVERIFIED"),
         ("SnSe", "S"): Window(0.05, 0.25, "HEURISTIC extension"),
     })
+    v_sn: Window = field(default_factory=lambda: Window(0.0, 0.03, "LIT: Sn-deficient SnSe/SnS up to ~3 %"))
     min_sn_site: float = 0.80
     min_host_anion: float = 0.75
 

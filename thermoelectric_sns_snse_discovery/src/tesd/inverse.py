@@ -28,6 +28,7 @@ class Family:
     tuner: Optional[str] = None
     alloy: Optional[str] = None
     is_single_crystal: int = 0
+    vacancy: bool = False  # optimise the Sn-site vacancy fraction too
 
     def bounds(self, w: CompositionWindows) -> List[Tuple[float, float]]:
         b = [(w.x_carrier.lo, w.x_carrier.hi)]
@@ -36,6 +37,8 @@ class Family:
         if self.alloy:
             win = w.y_anion[(self.host, self.alloy)]
             b.append((win.lo, win.hi))
+        if self.vacancy:
+            b.append((w.v_sn.lo, w.v_sn.hi))
         return b
 
     def candidate(self, v: Sequence[float]) -> Candidate:
@@ -47,9 +50,12 @@ class Family:
         alloy = None
         if self.alloy:
             alloy = (self.alloy, float(v[i])); i += 1
+        vac = 0.0
+        if self.vacancy:
+            vac = float(v[i]); i += 1
         carriers = {c: float(x) / len(self.carriers) for c in self.carriers}
         return Candidate(self.host, carriers, tuner, alloy, self.is_single_crystal,
-                         "b" if self.is_single_crystal else "none")
+                         "b" if self.is_single_crystal else "none", vac)
 
 
 def enumerate_families(hosts=("SnS", "SnSe"), carriers=(("Na",), ("Ag",), ("Na", "Ag"), ("Bi",), ("Sb",)),

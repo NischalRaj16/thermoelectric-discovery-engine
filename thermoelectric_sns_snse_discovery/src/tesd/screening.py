@@ -25,6 +25,7 @@ def default_grid(windows: CompositionWindows = DEFAULT_WINDOWS, n: int = 4) -> d
         "y": {k: lin(w) for k, w in windows.y_anion.items()},
         "carriers": [("Na",), ("Ag",), ("Bi",), ("Sb",), ("Na", "Ag")],
         "tuners": list(ISOVALENT_CATION),
+        "vacancies": [0.0],  # Sn-site vacancy fractions; e.g. [0.0, 0.01] doubles the screen
     }
 
 
@@ -49,8 +50,8 @@ def generate_candidates(grid: Optional[dict] = None, include_n_type: bool = True
                 tuner_opts = [None] + [(t, z) for t in g["tuners"] for z in g["z"]]
                 alloy_opts = [None] + alloys
                 for tuner, alloy in itertools.product(tuner_opts, alloy_opts):
-                    for sc, ax in crystal_modes:
-                        c = Candidate(host, dict(cdict), tuner, alloy, sc, ax)
+                    for (sc, ax), v in itertools.product(crystal_modes, g.get("vacancies", [0.0])):
+                        c = Candidate(host, dict(cdict), tuner, alloy, sc, ax, float(v))
                         if c.doping_class not in classes:
                             continue
                         if validate_candidate(c, windows):
@@ -68,7 +69,7 @@ def candidates_frame(cands: Iterable[Candidate], temps: Optional[Sequence[float]
             rows.append({
                 "cand_id": i, "formula": c.formula, "host": c.host,
                 "doping_class": c.doping_class, "carrier_type": c.carrier_type,
-                "x": c.x, "z": c.z, "y": c.y,
+                "x": c.x, "z": c.z, "y": c.y, "vacancy": c.vacancy,
                 "carriers": "+".join(sorted(c.carriers)),
                 "tuner": c.tuner[0] if c.tuner else "", "anion_alloy": c.anion_alloy[0] if c.anion_alloy else "",
                 "composition_json": comp, "T_K": float(T),

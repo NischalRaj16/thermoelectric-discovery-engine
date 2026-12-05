@@ -51,6 +51,14 @@ class Predictor:
         if use_nn and (self.dir / NN_FILE).exists():
             from .pinn import PhysicsNN
             self.nn = PhysicsNN.load(self.dir / NN_FILE)
+        # models trained with the KRICT DFT descriptors need the upstream table at run time
+        from .dft_descriptors import DFT_FEATURES, load_table
+        used = set(getattr(self.ml, "feature_names", []) or [])
+        if self.nn is not None:
+            used |= set(getattr(self.nn, "features", []) or [])
+        if used & set(DFT_FEATURES) and load_table() is None:
+            raise FileNotFoundError("these models use the KRICT DFT descriptors, but "
+                                    "1_predicting_new_compositions/Results_Summary_Final.xlsx is missing")
         # every loaded model must agree on provenance
         flags = {"run_meta": self.synthetic,
                  "ensemble": bool(self.ml.meta.get("trained_on_synthetic", True))}

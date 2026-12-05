@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from tesd.device import from_prediction, ideal_efficiency, optimise_leg  # noqa: E402
 from tesd.predictor import Predictor  # noqa: E402
-from tesd.screening import candidates_frame, generate_candidates, to_physical  # noqa: E402
+from tesd.screening import candidates_frame, default_grid, generate_candidates, to_physical  # noqa: E402
 
 
 def leg_numbers(T, phys: pd.DataFrame, area, length, Th, Tc):
@@ -43,7 +43,11 @@ def run(models_dir: Path, out_dir: Path, top=30, Th=600.0, Tc=300.0, leg=(3.5, 3
         allow_synthetic=False, use_nn=None, log=print):
     ranked = pd.read_csv(out_dir / "screening_ranked.csv", index_col=0)
     keep = ranked[~ranked["sign_mismatch"]].head(top)
-    cands = generate_candidates()
+    grid = default_grid()
+    rep05 = out_dir / "screening_report.json"
+    if rep05.exists():
+        grid["vacancies"] = json.loads(rep05.read_text()).get("vacancies", [0.0])
+    cands = generate_candidates(grid)
     sel = [cands[i] for i in keep.index]
     for c, f in zip(sel, keep["formula"]):
         if c.formula != f:

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from tesd.predictor import Predictor  # noqa: E402
-from tesd.screening import candidates_frame, generate_candidates, rank_candidates  # noqa: E402
+from tesd.screening import candidates_frame, default_grid, generate_candidates, rank_candidates  # noqa: E402
 
 
 def extrapolation_note(row) -> str:
@@ -32,9 +32,12 @@ def extrapolation_note(row) -> str:
     return "; ".join(notes)
 
 
-def run(models_dir: Path, out_dir: Path, k_spread=1.0, top=25, allow_synthetic=False, use_nn=None, log=print):
+def run(models_dir: Path, out_dir: Path, k_spread=1.0, top=25, allow_synthetic=False, use_nn=None, log=print,
+        vacancies=(0.0,), mp=False):
     pred = Predictor(models_dir, allow_synthetic=allow_synthetic, use_nn=use_nn)
-    cands = generate_candidates()
+    grid = default_grid()
+    grid["vacancies"] = [float(v) for v in vacancies]
+    cands = generate_candidates(grid)
     frame = candidates_frame(cands)
     log(f"{len(cands)} valid candidates x {frame.T_K.nunique()} temperatures = {len(frame)} predictions")
     cons = pred.predict(frame)
@@ -47,9 +50,18 @@ def run(models_dir: Path, out_dir: Path, k_spread=1.0, top=25, allow_synthetic=F
         ranked["ood_frac"] = float("nan")
     ranked["extrapolation"] = ranked.apply(extrapolation_note, axis=1)
     ranked["provenance"] = cons["provenance"].iloc[0]
+    if mp:
+        from tesd.stability import candidate_context
+        ctx = {}
+        for cid in ranked.head(top).index:
+            c = cands[cid]
+            ctx[cid] = candidate_context(c.sites().as_atomic(), c.host)
+        for k in ("mp_status", "host_e_above_hull", "competing_phases", "ternary_with_host"):
+            ranked[k] = [ctx[i][k] if i in ctx else None for i in ranked.index]
     out_dir.mkdir(parents=True, exist_ok=True)
     ranked.to_csv(out_dir / "screening_ranked.csv")
     report = {"n_candidates": len(cands), "n_wf_rejected": int(n_wf), "k_spread": k_spread,
+              "vacancies": grid["vacancies"],
               "models": cons["models"].iloc[0], "data_hash": cons["data_hash"].iloc[0],
               "provenance": cons["provenance"].iloc[0],
               "n_sign_mismatch": int(ranked["sign_mismatch"].sum()),
@@ -66,13 +78,17 @@ def run(models_dir: Path, out_dir: Path, k_spread=1.0, top=25, allow_synthetic=F
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--k-spread", type=float, default=1.0)
+    ap.add_argument("--vacancies", type=float, nargs="+", default=[0.0],
+                    help="Sn-site vacancy fractions to screen, e.g. 0 0.01")
+    ap.add_argument("--mp", action="store_true", help="Materials Project phase context for the top rows (MP_API_KEY)")
     ap.add_argument("--top", type=int, default=25)
     ap.add_argument("--no-nn", action="store_true")
     ap.add_argument("--allow-synthetic", action="store_true")
     ap.add_argument("--models", default=str(ROOT / "models"))
     ap.add_argument("--out", default=str(ROOT / "outputs"))
     a = ap.parse_args(argv)
-    ranked, rep = run(Path(a.models), Path(a.out), a.k_spread, a.top, a.allow_synthetic, (False if a.no_nn else None))
+    ranked, rep = run(Path(a.models), Path(a.out), a.k_spread, a.top, a.allow_synthetic, (False if a.no_nn else None),
+                      vacancies=a.vacancies, mp=a.mp)
     cols = ["formula", "doping_class", "is_single_crystal", "zT_avg", "zT_peak", "T_peak_K", "zT_spread",
             "score", "sign_mismatch", "ood_frac"]
     print(ranked.head(a.top)[cols].round(3).to_string())

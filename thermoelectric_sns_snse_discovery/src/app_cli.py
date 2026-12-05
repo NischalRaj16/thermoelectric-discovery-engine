@@ -52,7 +52,8 @@ def cmd_predict(a):
     for e in errs:
         print(f"  [rule] {e}")
     fr = candidates_frame([c], _temps(a))
-    p = _predictor(a).predict(fr)
+    pred = _predictor(a)
+    p = pred.predict(fr)
     cols = ["sigma_S_cm", "S_uV_K", "kappa_W_mK", "PF_uW_cmK2", "zT_mean", "zT_std", "wf_violation_any"]
     if "ood_flag" in p:
         cols.append("ood_flag")
@@ -66,6 +67,16 @@ def cmd_predict(a):
         print("  NOTE: no triple-co-doped compositions exist in the training data: extrapolation.")
     if a.out:
         out.to_csv(a.out, index=False)
+    if a.plot:
+        from tesd.plots import transport_figure
+        path = transport_figure(fr["T_K"].values, p, pred.per_model(fr), c.formula, a.plot)
+        print(f"  plot: {path}")
+    if a.mp:
+        from tesd.stability import candidate_context
+        ctx = candidate_context(sites.as_atomic(), c.host)
+        print(f"  Materials Project: {ctx['mp_status']}; host e_above_hull={ctx['host_e_above_hull']}; "
+              f"stable dopant phases: {ctx['competing_phases'] or '-'}; "
+              f"stable Sn-dopant-{c.host[2:]} compound: {ctx['ternary_with_host']}")
 
 
 def cmd_calc_x(a):
@@ -127,6 +138,8 @@ def build_parser():
     p.add_argument("--crystal", choices=["poly", "single"], default="poly")
     p.add_argument("--axis", choices=["a", "b", "c"], default="b")
     p.add_argument("--out"); temps(p); p.set_defaults(fn=cmd_predict)
+    p.add_argument("--plot", help="save a 4-panel sigma/S/kappa/zT figure (PNG path)")
+    p.add_argument("--mp", action="store_true", help="Materials Project phase context (needs MP_API_KEY)")
 
     p = sub.add_parser("calc-x"); p.add_argument("--n", type=float, required=True)
     p.add_argument("--dopant", required=True); p.add_argument("--host", required=True)

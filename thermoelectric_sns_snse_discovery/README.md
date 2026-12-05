@@ -66,6 +66,26 @@ Current result: the top candidates (Na-doped SnSe-SnS alloys, all out of domain)
 scale, TEGNet's own SnSe curve, a record single-crystal-like material, gives 16.3 % with the
 same leg. The zT prediction error, not the device model, is the main uncertainty.
 
+## Optional inputs and outputs
+
+- **Sn vacancy.** A formula with fewer cations than anions (e.g. `Sn0.97Na0.01Se`) is read as a
+  Sn-site vacancy of 2 %, within 0-3 %. A cation excess is not treated as a vacancy. Screen
+  vacancies with `python src/05_forward_screening.py --vacancies 0 0.01`; step 06 takes
+  `--vacancy` to add it as a design variable, and step 07 follows whatever step 05 screened.
+- **Plots.** `python src/app_cli.py predict "Sn0.97Na0.03Se" --plot out.png` draws σ, S, κ and zT
+  against T, with each model and the zT spread band.
+- **Materials Project context.** `--mp` on `predict` and on step 05 adds the host's energy above
+  hull and the stable dopant-containing phases of the candidate's chemical system (possible
+  secondary phases). MP has no entry for a dilute doped composition, so this is synthesis context,
+  not a stability verdict for the candidate. It needs your own key in `MP_API_KEY` or in a
+  `.mp_api_key` file at the repository root (gitignored); answers are cached in
+  `config/mp_cache_systems.json`. Without a key every field is empty and `mp_status` says why.
+- **Feature groups.** `config/feature_groups.json` switches the optional `vacancy` (v_Sn) and
+  `dft` (KRICT band descriptors, read in place from `1_predicting_new_compositions/`) feature
+  groups for training. Both are off: in cross-validation (`ml_pipeline/run_feature_ablation.py`)
+  v_Sn changed zT MAE from 0.156 to 0.154 and DFT made it worse (0.164), and both made the
+  Seebeck error worse. Models trained with a group record it and refuse to load without it.
+
 ## Layout
 
 ```
