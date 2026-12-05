@@ -80,3 +80,24 @@ def test_new_draw_with_scored_papers_is_refused(tmp_path):
     with pytest.raises(SystemExit):
         refuse_reused_papers(t, tmp_path)
     refuse_reused_papers(t[t.doi == "10.1/b"], tmp_path)  # unscored papers pass
+
+
+def test_scored_groups_recorded_before_scoring_and_cumulative(tmp_path):
+    from run_prep import refuse_reused_papers
+    df = pd.DataFrame({"g": np.repeat([f"p{i}" for i in range(10)], 2), "x": np.arange(20.0), "y": np.arange(20.0)})
+    _, _, test = guard.split(df, target="y", group_col="g", test_size=0.2, val_size=0.0, state_dir=tmp_path)
+    md = tmp_path / "PIPELINE.md"
+    md.write_text("# log\n")
+
+    def boom(X):
+        raise RuntimeError("model failed")
+    with pytest.raises(RuntimeError):
+        guard.final_test(boom, test, target="y", metric_fn=lambda a, b: 0.0, state_dir=tmp_path,
+                         pipeline_md=md, group_col="g")
+    scored = set(json.loads((tmp_path / guard.STATE_FILE).read_text())["scored_groups"])
+    assert scored == set(test.g)
+    guard.split(df, target="y", group_col="g", test_size=0.2, val_size=0.0, seed=5, state_dir=tmp_path)
+    assert set(json.loads((tmp_path / guard.STATE_FILE).read_text())["scored_groups"]) == scored
+    redraw = pd.DataFrame({"doi": [next(iter(scored)), "new"], "zT_calc": [0.1, 0.2]})
+    with pytest.raises(SystemExit):
+        refuse_reused_papers(redraw, tmp_path)

@@ -99,7 +99,7 @@ def zT_MAE(y, p):
 
 
 score = guard.final_test(predict_fn, test, target="zT_calc", metric_fn=zT_MAE,
-                         state_dir=HERE, pipeline_md=HERE / "PIPELINE.md")
+                         state_dir=HERE, pipeline_md=HERE / "PIPELINE.md", group_col="doi")
 cons = captured["cons"]
 yt = test["zT_calc"].values
 win = (test.T_K >= 300).values & (test.T_K <= 600).values

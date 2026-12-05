@@ -45,9 +45,10 @@ def refuse_reused_papers(test_t: pd.DataFrame, state_dir: Path) -> None:
     """A new test frame must not contain a paper scored by an earlier final test (unless it is that same frame)."""
     fp = guard._fingerprint(test_t)
     state_file = Path(state_dir) / guard.STATE_FILE
-    if state_file.is_file() and fp in json.loads(state_file.read_text()).get("used_fingerprints", {}):
+    state = json.loads(state_file.read_text()) if state_file.is_file() else {}
+    if fp in state.get("used_fingerprints", {}):
         return  # identical frame: its touch count is restored by guard.split
-    scored = set()
+    scored = set(state.get("scored_groups", []))  # cumulative, recorded before each scoring
     for f in Path(state_dir).glob("final_test*.json"):
         scored |= set(json.loads(f.read_text()).get("test_papers", []))
     again = sorted(scored & set(test_t.doi))
