@@ -1,0 +1,13 @@
+# Raw datasets are third-party; never committed (see docs/BUILD_SPEC.md 4.1)
+data/raw/**
+!data/raw/**/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+# trained artefacts and run outputs are regenerated
+models/**/*.joblib
+models/**/*.pt
+outputs/*
+!outputs/.gitkeep
+__pycache__/
+.pytest_cache/
+ml_pipeline/__pycache__/

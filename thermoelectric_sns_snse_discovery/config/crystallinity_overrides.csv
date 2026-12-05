@@ -1,0 +1,4 @@
+doi,is_single_crystal,axis,note
+10.1126/science.aax5123,1,b,"He et al. Science 365 1418 (2019), Bridgman SnS1-xSex crystals; axis per paper's main data, verify against the paper"
+10.1126/science.aad3749,1,infer,"Zhao et al. Science 351 141 (2016), Na-doped SnSe crystals; rows at equal T are three axes, labelled by sigma rank b>c>a"
+10.1038/s41563-021-01064-6,0,none,"Zhou et al. Nat. Mater. (2021), polycrystalline SnSe"

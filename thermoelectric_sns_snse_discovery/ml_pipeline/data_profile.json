@@ -1,0 +1,187 @@
+{
+  "schema_version": "1",
+  "created": "2026-12-05",
+  "shape": {
+    "n_rows": 8577,
+    "n_cols": 12,
+    "memory_mb": 2.54,
+    "sampled": false,
+    "sample_rows": null
+  },
+  "target": {
+    "name": "zT_calc",
+    "task": "regression",
+    "n_classes": null,
+    "class_balance": null,
+    "minority_frac": null
+  },
+  "columns": {
+    "comp_key": {
+      "kind": "categorical",
+      "missing_frac": 0.029,
+      "n_unique": 1390,
+      "unique_frac": 0.1621,
+      "n_levels": 1390,
+      "top": {
+        "Cu0.6667Se0.3333": 0.0086,
+        "Ge0.5Te0.5": 0.0064,
+        "Sn0.5Te0.5": 0.0052,
+        "Se0.5Sn0.5": 0.0049,
+        "Bi0.25Cu0.25O0.25Se0.25": 0.0048
+      }
+    },
+    "host": {
+      "kind": "categorical",
+      "missing_frac": 0.0,
+      "n_unique": 3,
+      "unique_frac": 0.0003,
+      "n_levels": 3,
+      "top": {
+        "other": 0.9699,
+        "SnSe": 0.0268,
+        "SnS": 0.0033
+      }
+    },
+    "is_target_family": {
+      "kind": "bool",
+      "missing_frac": 0.0,
+      "n_unique": 2,
+      "unique_frac": 0.0002,
+      "n_levels": 2,
+      "top": {
+        "False": 0.9699,
+        "True": 0.0301
+      }
+    },
+    "T_K": {
+      "kind": "numeric",
+      "missing_frac": 0.0,
+      "n_unique": 616,
+      "unique_frac": 0.0718,
+      "min": 10.0,
+      "median": 522.0,
+      "max": 1275.0,
+      "skew": 0.5826,
+      "outlier_frac": 0.0042
+    },
+    "sigma_S_cm": {
+      "kind": "numeric",
+      "missing_frac": 0.0001,
+      "n_unique": 7495,
+      "unique_frac": 0.8738,
+      "min": 0.0,
+      "median": 315.805,
+      "max": 946445.51,
+      "skew": 89.1741,
+      "outlier_frac": 0.0801
+    },
+    "S_uV_K": {
+      "kind": "numeric",
+      "missing_frac": 0.0003,
+      "n_unique": 6718,
+      "unique_frac": 0.7833,
+      "min": -1174.0,
+      "median": 69.005,
+      "max": 1235.43,
+      "skew": 0.0451,
+      "outlier_frac": 0.004
+    },
+    "kappa_W_mK": {
+      "kind": "numeric",
+      "missing_frac": 0.0726,
+      "n_unique": 5256,
+      "unique_frac": 0.6128,
+      "min": 0.07,
+      "median": 1.3225,
+      "max": 77.16,
+      "skew": 9.0039,
+      "outlier_frac": 0.0754
+    },
+    "zT_calc": {
+      "kind": "numeric",
+      "missing_frac": 0.0728,
+      "n_unique": 7950,
+      "unique_frac": 0.9269,
+      "min": 0.0,
+      "median": 0.2824,
+      "max": 3.0803,
+      "skew": 1.6979,
+      "outlier_frac": 0.0378
+    },
+    "is_single_crystal": {
+      "kind": "numeric",
+      "missing_frac": 0.0,
+      "n_unique": 2,
+      "unique_frac": 0.0002,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 1.0,
+      "skew": 16.5462,
+      "outlier_frac": 0.0
+    },
+    "formula_type": {
+      "kind": "categorical",
+      "missing_frac": 0.0,
+      "n_unique": 2,
+      "unique_frac": 0.0002,
+      "n_levels": 2,
+      "top": {
+        "stoichiometric": 0.971,
+        "mixed": 0.029
+      }
+    },
+    "wf_violation": {
+      "kind": "bool",
+      "missing_frac": 0.0,
+      "n_unique": 2,
+      "unique_frac": 0.0002,
+      "n_levels": 2,
+      "top": {
+        "False": 0.9837,
+        "True": 0.0163
+      }
+    },
+    "source": {
+      "kind": "categorical",
+      "missing_frac": 0.0,
+      "n_unique": 1,
+      "unique_frac": 0.0001,
+      "n_levels": 1,
+      "top": {
+        "sysTEm": 1.0
+      }
+    }
+  },
+  "duplicates": {
+    "exact_row_frac": 0.0
+  },
+  "constant_columns": [
+    "source"
+  ],
+  "high_cardinality_categoricals": [
+    "comp_key"
+  ],
+  "datetime_columns": [],
+  "time_col": null,
+  "group_col": "comp_key",
+  "entity_candidates": [],
+  "leakage_suspects": [
+    {
+      "column": "is_target_family",
+      "reason": "name suggests post-outcome information"
+    }
+  ],
+  "traits": {
+    "n_rows": 8577,
+    "n_features": 11,
+    "task": "regression",
+    "minority_frac": null,
+    "has_datetime": false,
+    "has_groups": true,
+    "small_data": false,
+    "imbalanced": false,
+    "high_card_categoricals": [
+      "comp_key"
+    ]
+  }
+}
