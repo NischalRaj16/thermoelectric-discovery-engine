@@ -79,7 +79,9 @@ def objective_factory(fam: Family, predict_fn: Callable, mode: str, target: Opti
         if mode == "max_zT":
             return -(float(p["zT_mean"].mean()) - k_spread * float(p["zT_std"].mean()))
         val = float(p[prop].mean())
-        return abs(val - target) / (abs(target) + 1e-12)
+        scale = abs(target) if abs(target) > 1e-9 else 1.0  # target 0: absolute error
+        # feasible mismatches stay below PENALTY so infeasible points never win
+        return min(abs(val - target) / scale, 0.999 * PENALTY)
     return f
 
 
@@ -102,13 +104,16 @@ def inverse_design(predict_fn: Callable, families: Optional[List[Family]] = None
                                    seed=seed, polish=False, tol=1e-6)
         c = fam.candidate(r.x)
         p = predict_fn(candidates_frame([c], temps))
+        feasible = not validate_candidate(c, windows) and not bool(np.any(p["wf_violation_any"]))
         rows.append({
             "formula": c.formula, "host": c.host, "carriers": "+".join(fam.carriers),
             "tuner": fam.tuner or "", "anion_alloy": fam.alloy or "",
             "x": c.x, "z": c.z, "y": c.y, "is_single_crystal": c.is_single_crystal,
             "objective": float(r.fun), "zT_avg": float(p["zT_mean"].mean()),
             "zT_peak": float(p["zT_mean"].max()), "zT_spread": float(p["zT_std"].mean()),
-            "valid": not validate_candidate(c, windows) and r.fun < PENALTY,
+            "doping_class": c.doping_class,
+            "extrapolation": "triple co-doping: no triple-doped training rows" if c.doping_class == "triple" else "",
+            "valid": feasible,
         })
     out = pd.DataFrame(rows)
     return out.sort_values("objective").reset_index(drop=True)

@@ -64,7 +64,8 @@ def load_system(path) -> pd.DataFrame:
         "initial_dataset": raw.get(c["init"], pd.Series(["?"] * len(raw))).astype(str),
         "doi": raw[c["doi"]].map(normalise_doi),
         "formula_raw": raw[c["formula"]].astype(str),
-        "formula_type": np.where(raw[c["type"]].astype(str).str.lower().str.startswith("mixed"),
+        "formula_type": np.where(raw[c["type"]].astype(str).str.lower().str.startswith("mixed")
+                                 | raw[c["formula"]].astype(str).map(is_mixed_formula),
                                  "mixed", "stoichiometric"),
         "_pmg": raw[c["pmg"]].astype(str) if c["pmg"] in raw else raw[c["formula"]].astype(str),
         "T_K": _to_num(raw[c["T"]]),
@@ -114,6 +115,10 @@ def _parse_rows(df: pd.DataFrame) -> pd.DataFrame:
                 comps.append(None); keys.append(None); errs.append(str(e))
                 hosts.append("other"); fam.append(False)
                 continue
+        if not comp:
+            comps.append(None); keys.append(None); errs.append("empty composition")
+            hosts.append("other"); fam.append(False)
+            continue
         n = normalise(comp)
         comps.append(json.dumps(n, sort_keys=True))
         keys.append(composition_key(comp))

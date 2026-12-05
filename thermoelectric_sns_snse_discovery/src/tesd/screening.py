@@ -150,11 +150,14 @@ class NearestNeighbourDomain:
         d = self._dist(self.A, exclude_self=True)
         self.threshold = float(np.quantile(d, quantile)) if len(d) else np.inf
 
-    def _dist(self, B, exclude_self=False):
-        D = np.sqrt(((B[:, None, :] - self.A[None, :, :]) ** 2).sum(-1))
-        if exclude_self:
-            D[D < 1e-12] = np.inf
-        return D.min(axis=1)
+    def _dist(self, B, exclude_self=False, batch=2048):
+        out = np.empty(len(B))
+        for i in range(0, len(B), batch):  # bounded memory for large screens
+            D = np.sqrt(((B[i:i + batch, None, :] - self.A[None, :, :]) ** 2).sum(-1))
+            if exclude_self:
+                D[D < 1e-12] = np.inf
+            out[i:i + batch] = D.min(axis=1)
+        return out
 
     def distance(self, X: pd.DataFrame) -> np.ndarray:
         B = np.nan_to_num((X[self.cols].to_numpy(float) - self.mu) / self.sd)

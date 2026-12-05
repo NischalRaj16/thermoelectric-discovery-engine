@@ -93,7 +93,7 @@ lets the same measurement land in both a training and a test fold. Merge rule:
   (Sn-dominant cation site ≥ 0.80, S+Se(+Te) anion site ≥ 0.75, cation:anion
   within 12 % of 1:1).
 - `is_single_crystal`, `axis`, `crystallinity_source`: from
-  `data/raw/crystallinity_overrides.csv` (DOI → crystal/axis). Neither ESTM
+  `config/crystallinity_overrides.csv` (DOI → crystal/axis). Neither ESTM
   nor sysTEm records crystallinity or axis, so untagged rows default to
   polycrystal with `crystallinity_source = default_assumed`. For a DOI tagged
   single-crystal with an unknown axis, rows sharing (DOI, composition, T) are
@@ -214,16 +214,18 @@ and Γ_M is a model feature.
 ### 7.2 Targets and validation (`03_ml_transfer.py`, `04_dl_pinn_transfer.py`)
 
 Targets: log10 σ[S/m], S [µV/K] signed, log10 κ [W/mK]. zT is derived from
-the three (physics-consistent) and, separately, a direct zT model is trained
-as a cross-check; disagreement between the two is reported, not averaged
-away.
+the three (physics-consistent). A separate direct-zT model as a cross-check
+is NOT implemented in this build (deferred); only the derived zT is reported.
 
 Domains: **source** = all stoichiometric rows of the merged set; **target** =
 `is_target_family` rows.
 
 ML (XGBoost, CatBoost):
-- Transfer: XGBoost stage 1 on source, stage 2 continues boosting on target
-  (warm start); CatBoost trains once on source ∪ target with sample weights
+- Transfer: XGBoost stage 1 on source; the deployed stage 2 (`xgb_transfer`) is a
+  new XGBoost on target rows that takes the stage-1 prediction as an extra
+  feature. Continued boosting from stage 1 (`xgb_warmstart`) was tried and failed
+  in cross-validation (zT MAE 7.6); it is kept only as a reported negative result.
+  CatBoost trains once on source ∪ target with sample weights
   w_target (default 5) vs 1 [HEURISTIC].
 - Validation: `GroupKFold` (k = min(5, n_groups)) on **target groups**, group =
   normalised composition. In each fold the held-out target groups are removed

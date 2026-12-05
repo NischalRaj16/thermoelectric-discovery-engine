@@ -47,6 +47,17 @@ class Predictor:
         if use_nn and (self.dir / NN_FILE).exists():
             from .pinn import PhysicsNN
             self.nn = PhysicsNN.load(self.dir / NN_FILE)
+        # every loaded model must agree on provenance
+        flags = {"run_meta": self.synthetic,
+                 "ensemble": bool(self.ml.meta.get("trained_on_synthetic", True))}
+        if self.nn is not None:
+            flags["nn"] = bool(self.nn.trained_on_synthetic)
+        if any(flags.values()):
+            self.synthetic = True
+            if not allow_synthetic:
+                raise SyntheticModelError(
+                    f"synthetic or unknown provenance in {[k for k, v in flags.items() if v]}; "
+                    "pass allow_synthetic=True (CLI: --allow-synthetic) only for testing")
 
     def per_model(self, frame: pd.DataFrame) -> Dict[str, pd.DataFrame]:
         X = featurise_frame(frame)
@@ -62,8 +73,9 @@ class Predictor:
             per["nn"] = self.nn.predict(X)
         cons = consensus(per, frame["T_K"])
         if self.domain is not None:
-            cons["ood_flag"] = self.domain.flag(X)
-            cons["nn_distance"] = self.domain.distance(X)
+            d = self.domain.distance(X)
+            cons["nn_distance"] = d
+            cons["ood_flag"] = d > self.domain.threshold
         cons["models"] = "+".join(per)
         cons["data_hash"] = self.meta.get("data_hash", "?")
         cons["provenance"] = "SYNTHETIC-FIXTURE (not a prediction)" if self.synthetic else "trained on experimental data"

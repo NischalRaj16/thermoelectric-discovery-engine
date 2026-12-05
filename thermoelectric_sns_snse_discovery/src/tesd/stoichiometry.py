@@ -183,19 +183,32 @@ def precursor_masses(target_formula: str, batch_mass_g: float,
     lines: List[PrecursorLine] = []
     compound_precursors = compound_precursors or {}
     purity = purity or {}
-    for el, cmpd in compound_precursors.items():
-        if el not in need:
-            continue
-        cc = parse_formula(cmpd)
-        n_cmpd = need[el] / cc[el]
-        supplies = {e: v * n_cmpd for e, v in cc.items()}
-        for e, v in supplies.items():
-            if e not in need:
-                raise ValueError(f"{cmpd} supplies {e}, which is not in {target_formula}")
-            need[e] -= v
-            if need[e] < -1e-12:
-                raise ValueError(f"{cmpd} over-supplies {e}")
-        lines.append(PrecursorLine(cmpd, n_cmpd, n_cmpd * molar_mass(cmpd) / purity.get(cmpd, 1.0), supplies))
+    # Each compound is the sole source of its keyed element, but may also carry other elements
+    # (e.g. Sn=SnS with Na=Na2SnS3). Solve the keyed-element balance jointly so overlaps are shared.
+    keyed = [(el, cmpd) for el, cmpd in compound_precursors.items() if el in need]
+    if keyed:
+        comps = [parse_formula(c) for _, c in keyed]
+        for (el, cmpd), cc in zip(keyed, comps):
+            for e in cc:
+                if e not in need:
+                    raise ValueError(f"{cmpd} supplies {e}, which is not in {target_formula}")
+        A = np.array([[cc.get(el, 0.0) for cc in comps] for el, _ in keyed])
+        b = np.array([need[el] for el, _ in keyed])
+        try:
+            n_c = np.linalg.solve(A, b)
+        except np.linalg.LinAlgError:
+            raise ValueError("compound precursors are not independent for their keyed elements")
+        if np.any(n_c < -1e-12):
+            raise ValueError("no non-negative amounts of these compound precursors give the target")
+        for (el, cmpd), cc, n_cmpd in zip(keyed, comps, n_c):
+            supplies = {e: v * n_cmpd for e, v in cc.items()}
+            for e, v in supplies.items():
+                need[e] -= v
+            lines.append(PrecursorLine(cmpd, float(n_cmpd),
+                                       float(n_cmpd) * molar_mass(cmpd) / purity.get(cmpd, 1.0), supplies))
+        for e, v in need.items():
+            if v < -1e-12 * max(1.0, mol_fu):
+                raise ValueError(f"compound precursors over-supply {e}")
     for el, n in need.items():
         if n <= 1e-15:
             continue

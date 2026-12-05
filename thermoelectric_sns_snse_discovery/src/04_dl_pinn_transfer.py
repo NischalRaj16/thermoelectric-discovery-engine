@@ -44,6 +44,7 @@ def run(split, out_dir: Path, cfg: NNConfig, n_splits: int = 5, log=print):
     (out_dir / "cv_metrics.json").write_text(json.dumps(res, indent=2))
     oof.assign(T_K=T, comp_key=split.groups).to_csv(out_dir / "oof_nn.csv", index=False)
     final = base.clone().finetune(split.Xt, split.Yt, split.Yt["zT"])
+    final.trained_on_synthetic = bool(split.synthetic)
     final.save(out_dir / "model.pt")
     return res
 

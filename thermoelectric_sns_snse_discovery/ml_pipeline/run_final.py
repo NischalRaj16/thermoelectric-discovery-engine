@@ -39,7 +39,8 @@ err = pd.DataFrame({"comp_key": tgt["comp_key"], "host": tgt["host"], "T_K": T,
                     "n_extra_elements": tgt["composition_json"].map(n_extra),
                     "zT_true": Y["zT"].values, "zT_pred": zp, "zT_spread": zs})
 err["abs_err"] = (err.zT_pred - err.zT_true).abs()
-err["T_bin"] = pd.cut(err.T_K, [0, 300, 450, 600, 700, 1000], labels=["<300", "300-450", "450-600", "600-700", ">700"])
+err["T_bin"] = pd.cut(err.T_K, [0, 300, 450, 600, 700, 1000], right=False,  # [lo, hi): 300 K is in-window
+                     labels=["<300", "300-449", "450-599", "600-699", ">=700"])
 slices = {c: err.groupby(c, observed=True)["abs_err"].agg(["mean", "size"]) for c in
           ("host", "single_crystal", "n_extra_elements", "T_bin")}
 worst = err.groupby("comp_key").agg(MAE=("abs_err", "mean"), rows=("abs_err", "size"),
@@ -58,13 +59,15 @@ axes[3].set_title(f"spread vs error, r={rho:.2f}"); f.tight_layout()
 w = worst.iloc[0]
 guard.fig(13, "error_slices", f,
     f"Consensus out-of-fold error by temperature, number of extra elements, host, and against the model spread. "
-    f"Error grows with T (MAE {slices['T_bin']['mean'].iloc[0]:.2f} below 300 K to {slices['T_bin']['mean'].iloc[-1]:.2f} above 700 K) "
+    f"Error grows with T (MAE {slices['T_bin']['mean'].iloc[0]:.2f} below 300 K to {slices['T_bin']['mean'].iloc[-1]:.2f} at 700 K and above) "
     f"because zT grows with T. SnS has only {int(slices['host'].loc['SnS','size']) if 'SnS' in slices['host'].index else 0} training rows. "
     f"Worst composition: {worst.index[0]} (MAE {w.MAE:.2f}, measured zT up to {w.zT_max:.2f}). "
     f"Model spread correlates with error at r={rho:.2f}, so it is a usable (rough) warning, not a calibrated interval.",
     state_dir=HERE)
 
 # ---------------------------------------------------------------- step 14 (touch test once)
+if "--step13-only" in sys.argv:  # regenerate the error analysis without touching the test set
+    sys.exit(0)
 # Rebuild the frozen frame exactly as guard.split saw it (a CSV round trip changes dtypes and
 # therefore the fingerprint); target_test_FROZEN.csv holds the same rows for reading.
 from tesd.data_pipeline import trainable_mask  # noqa: E402

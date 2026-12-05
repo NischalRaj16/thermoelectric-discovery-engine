@@ -19,7 +19,7 @@ Spec: docs/BUILD_SPEC.md. Data: sysTEm v1 (public, MIT) downloaded for validatio
 | 10 | Training | done | source_only, target_only, xgb_warmstart, xgb_transfer (stacked), cat_weighted, physics-constrained NN; GroupKFold(5) on 22 train compositions. `cv_comparison.csv` |
 | 11 | Tuning | done (none) | hyperparameters fixed in code before evaluation; one structural change after the first CV run: XGBoost warm start failed (zT MAE 7.6) and a stacked transfer was added; the warm start stays reported |
 | 12 | Evaluation | done | OOF zT MAE 300-600 K: NN 0.122, consensus 0.127, cat_weighted 0.143, xgb_transfer 0.156, target_only 0.167, mean 0.272. Seebeck is weak for all models (best MAE 61 uV/K) |
-| 13 | Error analysis | done | OOF consensus error rises with T (0.11 below 300 K to 0.47 above 700 K); worst composition undoped Se-rich SnSe (MAE 0.77); model spread vs error r=0.46. `error_by_composition.csv` |
+| 13 | Error analysis | done | OOF consensus error rises with T (0.09 below 300 K to 0.47 at 700 K and above); worst composition undoped Se-rich SnSe (MAE 0.77); model spread vs error r=0.46. `error_by_composition.csv` |
 | 14 | Final test | done | touched once: consensus zT MAE 0.323 (all T, 51 rows), 0.243 in 300-600 K (30 rows); per composition 0.03 to 0.49; Seebeck sign right on all test rows. Worse than OOF (0.127): see Gate D |
 | 15 | Deployment | done (local) | `tesd.predictor.Predictor` loads ensemble + NN + domain model; refuses synthetic-trained models; CLI `src/app_cli.py`. Reload reproduces NN predictions (tests/test_ml.py) |
 | 16 | Monitoring | done (plan) | see Wrap-up |
@@ -63,7 +63,12 @@ Spec: docs/BUILD_SPEC.md. Data: sysTEm v1 (public, MIT) downloaded for validatio
 - **What this means for screening.** Rankings separate broad classes (single crystal vs
   polycrystal, Na-doped vs undoped) but differences under about 0.25 zT are not resolved.
   Every n-type (Bi/Sb) candidate is predicted p-type: the data has too few n-type SnSe rows,
-  so the screen flags them (`sign_mismatch`) rather than ranking them.
+  so the screen marks them `sign_mismatch=True`; they remain in the ranked file and must be filtered out.
+- **Known pipeline caveat (from review, not yet applied).** The de-duplication key
+  (DOI, composition, T, σ to 3 significant figures) can merge two genuinely different
+  measurements. On the real sysTEm file a finer key (adding S and κ) changes 2 source rows and
+  no target rows. It is left for the next retrain so the reported models match the data they
+  were trained on.
 - **Monitoring and retraining.** Retrain when (a) the ESTM file or a new sysTEm release is added,
   (b) new SnS/SnSe papers add more than about 5 compositions, or (c) a synthesised candidate's
   measured zT differs from the prediction by more than 0.3. Watch: share of candidates flagged
@@ -89,5 +94,5 @@ Model rationale:
 - Figure 12_cv_model_comparison.png: Out-of-fold zT error on compositions each model never saw, 300-600 K. Best: nn_finetuned (MAE 0.122) vs mean baseline 0.272. The XGBoost warm-start variant is left off the chart: its MAE was 12.2, a failure recorded in the PR. Source-only and ridge do worse than the mean baseline, so transfer only helps once target rows are used.
 - Figure 12_oof_parity.png: Predicted vs measured zT for held-out compositions. The mean baseline is a flat line. Target-only XGBoost collapses to near-zero zT for one held-out composition family (points along the x-axis); the transfer models and the consensus follow the diagonal and under-predict the highest zT (>1.5, mostly above 600 K), which come from very few compositions.
 - Figure 12_oof_transport_targets.png: Per-target parity. kappa is learned well (R2 up to 0.84); sigma moderately (best R2 0.33); the Seebeck coefficient is the weak link (best MAE 61 uV/K), including sign errors that zT = S^2 sigma T / kappa hides. Screening therefore flags candidates whose predicted S sign disagrees with the dopant type.
-- Figure 13_error_slices.png: Consensus out-of-fold error by temperature, number of extra elements, host, and against the model spread. Error grows with T (MAE 0.11 below 300 K to 0.47 above 700 K) because zT grows with T. SnS has only 23 training rows. Worst composition: Se0.4872Sn0.5128 (MAE 0.77, measured zT up to 0.04). Model spread correlates with error at r=0.46, so it is a usable (rough) warning, not a calibrated interval.
 - Step 14 final test: zT_MAE=0.3230 (touch 1, 2026-12-05)
+- Figure 13_error_slices.png: Consensus out-of-fold error by temperature, number of extra elements, host, and against the model spread. Error grows with T (MAE 0.09 below 300 K to 0.47 at 700 K and above) because zT grows with T. SnS has only 23 training rows. Worst composition: Se0.4872Sn0.5128 (MAE 0.77, measured zT up to 0.04). Model spread correlates with error at r=0.46, so it is a usable (rough) warning, not a calibrated interval.

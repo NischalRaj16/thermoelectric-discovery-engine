@@ -131,6 +131,9 @@ def split(
     n_train = n - n_val - n_test
     rng = np.random.default_rng(seed)
 
+    if time_col is not None and group_col is not None:
+        raise ValueError("time_col and group_col together are not supported: a temporal split "
+                         "would ignore the groups and could put one group in several splits")
     if time_col is not None:
         kind, parts = "time", _time_indices(df, time_col, n_train, n_val)
     elif group_col is not None:
@@ -146,10 +149,16 @@ def split(
 
     state_dir = Path(state_dir)
     state_dir.mkdir(parents=True, exist_ok=True)
+    fp = _fingerprint(test)
+    touches = 0
+    if (state_dir / STATE_FILE).is_file():
+        old = json.loads((state_dir / STATE_FILE).read_text())
+        if old.get("test_fingerprint") == fp:
+            touches = int(old.get("test_touches", 0))  # same test set: it stays used
     (state_dir / STATE_FILE).write_text(json.dumps({
-        "test_fingerprint": _fingerprint(test),
+        "test_fingerprint": fp,
         "n_test": int(len(test)),
-        "test_touches": 0,
+        "test_touches": touches,
         "duplicates_dropped": int(dropped),
         "split": kind,
         "created": date.today().isoformat(),
@@ -171,7 +180,8 @@ _NEGATED = re.compile(r"\b(?:not|pending|awaiting|todo)\b", re.I)
 def _override_allows(pipeline_md: Path, what: str) -> bool:
     if not pipeline_md.is_file():
         return False
-    line = re.compile(r"^.*\boverrid(?:e|den)\b.*\b" + re.escape(what) + r"\b.*$", re.I | re.M)
+    # only the documented record counts: "- Override: <what> - ...", at the start of a line
+    line = re.compile(r"^\s*-\s*Override:\s*" + re.escape(what) + r"\s+-.*$", re.I | re.M)
     return any(not _NEGATED.search(m.group(0)) for m in line.finditer(pipeline_md.read_text()))
 
 
@@ -202,11 +212,12 @@ def final_test(
             "and record `- Override: final test - ...` in PIPELINE.md before evaluating again"
         )
 
+    # consumed as soon as the model sees the test features, even if a callback then fails
+    state["test_touches"] += 1
+    state_path.write_text(json.dumps(state, indent=2))
     features = test.drop(columns=[target])
     score = float(metric_fn(test[target].to_numpy(), np.asarray(predict_fn(features))))
 
-    state["test_touches"] += 1
-    state_path.write_text(json.dumps(state, indent=2))
     name = getattr(metric_fn, "__name__", "metric")
     line = f"- Step 14 final test: {name}={score:.4f} (touch {state['test_touches']}, {date.today().isoformat()})\n"
     pipeline_md.parent.mkdir(parents=True, exist_ok=True)

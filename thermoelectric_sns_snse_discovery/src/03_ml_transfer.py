@@ -30,15 +30,16 @@ def run(split, out_dir: Path, cfg: MLConfig, log=print):
     write_metrics(res, out_dir / "cv_metrics.json")
     for s, df in res["oof"].items():
         df.assign(T_K=split.Xt["T_K"], comp_key=split.groups).to_csv(out_dir / f"oof_{s}.csv", index=False)
-    ens = fit_final(split.Xs, split.Ys, split.Xt, split.Yt, cfg,
-                    meta={"trained_on_synthetic": split.synthetic})
-    ens.save(out_dir / "ensemble.joblib")
-    joblib.dump(NearestNeighbourDomain(split.Xt), out_dir / "domain.joblib")
+    # write the provenance first, so a failure below never leaves new models under old metadata
     meta = {"trained_on_synthetic": split.synthetic,
             "data_hash": data_hash(split.target_train) + "/" + data_hash(split.source),
             "n_source": len(split.Xs), "n_target": len(split.Xt),
             "features": list(split.Xs.columns)}
     (out_dir.parent / "run_meta.json").write_text(json.dumps(meta, indent=2))
+    ens = fit_final(split.Xs, split.Ys, split.Xt, split.Yt, cfg,
+                    meta={"trained_on_synthetic": split.synthetic})
+    ens.save(out_dir / "ensemble.joblib")
+    joblib.dump(NearestNeighbourDomain(split.Xt), out_dir / "domain.joblib")
     return res
 
 

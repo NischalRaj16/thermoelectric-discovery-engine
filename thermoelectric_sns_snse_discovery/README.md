@@ -20,7 +20,7 @@ Measured on compositions the models never saw, grouped by composition:
 
 The test number is the honest one. Treat a predicted zT as ±0.25. Thermal conductivity is
 learned well, conductivity moderately, and the Seebeck coefficient worst. Every n-type (Bi, Sb)
-candidate is predicted p-type, so the screen flags those rather than ranking them. There are no
+candidate is predicted p-type, so the screen marks those `sign_mismatch=True`. They stay in the ranked output: filter them out before using the list. There are no
 triple-co-doped rows and only 23 SnS rows in the training data: those predictions are
 extrapolations and are labelled as such.
 

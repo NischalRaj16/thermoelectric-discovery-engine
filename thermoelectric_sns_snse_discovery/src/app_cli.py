@@ -90,7 +90,7 @@ def cmd_precursors(a):
 def cmd_screen(a):
     import importlib
     mod = importlib.import_module("05_forward_screening")
-    mod.main(["--allow-synthetic"] if a.allow_synthetic else [])
+    mod.main((["--allow-synthetic"] if a.allow_synthetic else []) + (["--no-nn"] if a.no_nn else []))
 
 
 def cmd_inverse(a):
@@ -104,6 +104,8 @@ def cmd_inverse(a):
                          temps=_temps(a), maxiter=a.maxiter)
     with pd.option_context("display.width", 160):
         print(res.head(a.top).round(4).to_string(index=False))
+    res["provenance"] = ("SYNTHETIC-FIXTURE (not a prediction)" if pred.synthetic
+                         else "trained on experimental data")
     if pred.synthetic:
         print("SYNTHETIC-FIXTURE models: these rows are not predictions.")
     if a.out:
@@ -151,7 +153,8 @@ def build_parser():
     return ap
 
 
-def interactive(ap):
+def interactive(ap, globals_argv=()):
+    globals_argv = list(globals_argv)
     menu = {"1": "predict", "2": "calc-x", "3": "calc-y", "4": "precursors", "5": "inverse", "6": "screen"}
     print("SnS/SnSe discovery engine\n" + "\n".join(f"  {k}. {v}" for k, v in menu.items()) + "\n  q. quit")
     while True:
@@ -162,7 +165,7 @@ def interactive(ap):
             continue
         extra = input(f"arguments for {menu[ch]} (e.g. as on the command line): ").split()
         try:
-            a = ap.parse_args([menu[ch]] + extra)
+            a = ap.parse_args(globals_argv + [menu[ch]] + extra)
             a.fn(a)
         except SystemExit:
             pass
@@ -174,7 +177,7 @@ def main(argv=None):
     ap = build_parser()
     a = ap.parse_args(argv)
     if not a.cmd:
-        interactive(ap)
+        interactive(ap, (["--allow-synthetic"] if a.allow_synthetic else []) + (["--no-nn"] if a.no_nn else []))
         return
     a.fn(a)
 

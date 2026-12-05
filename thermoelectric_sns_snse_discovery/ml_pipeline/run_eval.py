@@ -92,4 +92,5 @@ guard.fig(12, "oof_transport_targets", f,
     f"{table['S_MAE_uV'].min():.0f} uV/K), including sign errors that zT = S^2 sigma T / kappa hides. "
     "Screening therefore flags candidates whose predicted S sign disagrees with the dopant type.", state_dir=HERE)
 
-(HERE / "eval_summary.json").write_text(json.dumps({"deploy": list(DEPLOY), "table": table.round(4).to_dict()}, indent=1))
+tbl = table.round(4).astype(object).where(table.notna(), None).to_dict()  # NaN -> null (strict JSON)
+(HERE / "eval_summary.json").write_text(json.dumps({"deploy": list(DEPLOY), "table": tbl}, indent=1))

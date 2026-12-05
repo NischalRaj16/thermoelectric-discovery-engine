@@ -84,6 +84,7 @@ class PhysicsNN:
         self.net = _Net(len(self.features), self.cfg)
         self.x_mu = self.x_sd = self.y_mu = self.y_sd = None
         self.history = {"pretrain": [], "finetune": []}
+        self.trained_on_synthetic = False
 
     # ----- scaling (statistics from the rows passed to pretrain only) -----
     def _set_scalers(self, X: pd.DataFrame, Y: pd.DataFrame):
@@ -177,6 +178,7 @@ class PhysicsNN:
     def save(self, path):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         torch.save({"state": self.net.state_dict(), "features": self.features, "cfg": asdict(self.cfg),
+                    "trained_on_synthetic": bool(self.trained_on_synthetic),
                     "x_mu": self.x_mu.tolist(), "x_sd": self.x_sd.tolist(),
                     "y_mu": self.y_mu.tolist(), "y_sd": self.y_sd.tolist()}, path)
 
@@ -185,6 +187,8 @@ class PhysicsNN:
         d = torch.load(path, weights_only=True)
         m = PhysicsNN(d["features"], NNConfig(**d["cfg"]))
         m.net.load_state_dict(d["state"])
+        # artefacts saved before this flag existed carry no provenance: treat as unknown -> synthetic
+        m.trained_on_synthetic = bool(d.get("trained_on_synthetic", True))
         m.x_mu, m.x_sd = np.array(d["x_mu"]), np.array(d["x_sd"])
         m.y_mu, m.y_sd = np.array(d["y_mu"]), np.array(d["y_sd"])
         m.net.eval()

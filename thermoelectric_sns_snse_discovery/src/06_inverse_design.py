@@ -27,8 +27,9 @@ from tesd.stoichiometry import n_sn_sites, precursor_masses  # noqa: E402
 def implied_n(row, eta=0.3):
     """n = eta * dv * N_Sn * x (inverse of the x calculator), carriers per cm^3."""
     carriers = row["carriers"].split("+")
-    dv = 1.0 if all(c in P_TYPE_CATION | N_TYPE_CATION for c in carriers) else np.nan
-    return eta * dv * n_sn_sites(row["host"]) * row["x"]
+    dv = 1.0 if all(c in P_TYPE_CATION + N_TYPE_CATION for c in carriers) else np.nan
+    alloy = (row["anion_alloy"], row["y"]) if row.get("anion_alloy") else None
+    return eta * dv * n_sn_sites(row["host"], alloy) * row["x"]
 
 
 def run(models_dir, out_dir, mode="max_zT", prop="zT_mean", target=None, hosts=("SnS", "SnSe"),
@@ -37,6 +38,8 @@ def run(models_dir, out_dir, mode="max_zT", prop="zT_mean", target=None, hosts=(
     fams = enumerate_families(hosts=hosts, is_single_crystal=1 if crystal == "single" else 0)
     log(f"optimising {len(fams)} dopant families ({mode})")
     res = inverse_design(pred.predict, fams, mode=mode, target=target, prop=prop, maxiter=maxiter)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    res.to_csv(out_dir / "inverse_design_raw.csv", index=False)  # kept even if post-processing fails
     res["n_implied_cm3_eta0.3"] = res.apply(implied_n, axis=1)
     res["provenance"] = "SYNTHETIC-FIXTURE (not a prediction)" if pred.synthetic else "trained on experimental data"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -67,7 +70,7 @@ def main(argv=None):
     hosts = (a.host,) if a.host else ("SnS", "SnSe")
     res, prec = run(Path(a.models), Path(a.out), a.mode, a.prop, a.target, hosts, a.crystal, a.batch_g,
                     a.maxiter, a.top, a.allow_synthetic, not a.no_nn)
-    cols = ["formula", "carriers", "tuner", "anion_alloy", "x", "z", "y", "zT_avg", "zT_peak", "zT_spread",
+    cols = ["formula", "doping_class", "carriers", "tuner", "anion_alloy", "x", "z", "y", "zT_avg", "zT_peak", "zT_spread",
             "n_implied_cm3_eta0.3", "valid"]
     print(res.head(a.top * 2)[cols].to_string(index=False, float_format=lambda v: f"{v:.4g}"))
     for f, lines in prec.items():
