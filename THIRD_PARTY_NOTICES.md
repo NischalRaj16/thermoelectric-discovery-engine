@@ -66,7 +66,8 @@ Required by Apache-2.0 §4(b), and useful regardless:
 
 ## 2. `elements.py` — Christoph Gohlke (BSD 3-Clause)
 
-`elements.py` and `1_predicting_new_compositions/elements.py` (identical files)
+`elements.py`, `1_predicting_new_compositions/elements.py` and
+`thermoelectric_sns_snse_discovery/src/tesd/_vendor/elements.py` (identical files)
 are third-party code, redistributed under the BSD 3-Clause licence. The notice
 below is reproduced from the file header as that licence requires.
 

@@ -1,0 +1,13 @@
+# SnS/SnSe co-doping discovery engine (thermoelectric_sns_snse_discovery/)
+# Python 3.10+. Validated in this build with the versions in comments.
+numpy>=1.24          # 2.5.3
+pandas>=2.0          # 3.0.5
+scipy>=1.10          # 1.18.1  (differential evolution, brentq)
+scikit-learn>=1.3    # 1.9.1   (GroupKFold, baselines)
+joblib>=1.3          # 1.6.0
+xgboost>=2.0         # 3.4.1
+catboost>=1.2        # 1.2.10
+torch>=2.1           # 2.15.0  (CPU is enough: the NN trains in under a minute)
+openpyxl>=3.1        # 3.1.5   (reads the sysTEm .xlsx)
+matplotlib>=3.7      # 3.11.2  (pipeline figures)
+pytest>=7            # 9.1.1   (tests only)

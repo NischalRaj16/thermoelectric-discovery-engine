@@ -83,6 +83,9 @@ IONIC_RADIUS = {
     "Sb": (0.76, "LIT"), "S": (1.84, "LIT"), "Se": (1.98, "LIT"),
     "Te": (2.21, "LIT"), "Cl": (1.81, "LIT"), "Br": (1.96, "LIT"),
     "I": (2.20, "LIT"),
+    # other cation-site elements seen in the SnSe data (Shannon CN6)
+    "Cd": (0.95, "LIT"), "Zn": (0.74, "LIT"), "In": (0.80, "LIT"), "Cu": (0.77, "LIT"),
+    "Ge": (0.73, "LIT"),
 }
 
 # --- Temperature grid of interest -------------------------------------------

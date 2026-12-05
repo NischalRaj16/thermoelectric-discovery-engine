@@ -29,7 +29,7 @@ def make_fixture(seed: int = 0, temps=(300, 400, 500, 600, 700)) -> pd.DataFrame
         for k, f in enumerate(formulas):
             comp = parse_formula(f)
             n = normalise(comp)
-            dop = 1.0 - max(n.values())
+            dop = 1.0 - sum(sorted(n.values())[-2:])  # fraction outside the two main elements
             for T in temps:
                 log_sig = 4.0 + 8 * dop - 0.001 * T + rng.normal(0, 0.05) + (0.3 if fam == "src" else 0)
                 S = 150 + 0.25 * (T - 300) - 2000 * dop + rng.normal(0, 5)
