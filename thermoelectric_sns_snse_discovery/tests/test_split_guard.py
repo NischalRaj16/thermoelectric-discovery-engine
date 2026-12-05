@@ -71,3 +71,12 @@ def test_used_test_set_stays_used_after_splitting_away_and_back(tmp_path):
     test_a = split(0)
     with pytest.raises(guard.TestSetAlreadyUsed):
         guard.final_test(lambda X: X["x"].to_numpy(), test_a, **kw)
+
+
+def test_new_draw_with_scored_papers_is_refused(tmp_path):
+    from run_prep import refuse_reused_papers
+    (tmp_path / "final_test.json").write_text(json.dumps({"test_papers": ["10.1/a"]}))
+    t = pd.DataFrame({"doi": ["10.1/a", "10.1/b"], "zT_calc": [0.1, 0.2]})
+    with pytest.raises(SystemExit):
+        refuse_reused_papers(t, tmp_path)
+    refuse_reused_papers(t[t.doi == "10.1/b"], tmp_path)  # unscored papers pass

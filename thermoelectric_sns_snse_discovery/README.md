@@ -17,9 +17,9 @@ Data v2: sysTEm + ESTM + Starrydata2 + Fakhri 2026 (see [docs/DATA_SOURCES.md](d
 |---|---|---|
 | mean-value baseline | 0.272 | 0.316 (CV) / 0.322 (test) |
 | deployed consensus, cross-validation by composition | 0.127 | 0.159 |
-| deployed consensus, one-time test | 0.243 (5 compositions) | **0.163** (9 papers never seen, 369 rows) |
+| deployed consensus, one-time test, all 9 test papers | 0.243 (5 compositions) | 0.163 (369 rows; one paper partly leaked, see below) |
 | same test, the 26 compositions never seen in training | | 0.215 |
-| same test without paper 10.1021/jacs.7b05881 (see below) | | 0.183 (8 papers, baseline 0.339) |
+| **same test, the 8 papers never seen in training (headline)** | | **0.183** (baseline 0.339) |
 
 **Leak found after the test.** Nine non-SnS/SnSe rows (`Na0.01(Sn0.8Pb0.2)0.99Se`, Starrydata2
 clean 50 K) from one test paper, 10.1021/jacs.7b05881, were left in the source training set. The
@@ -28,7 +28,7 @@ test MAE is 0.183 (that one paper alone scored 0.098), so 0.183 is the honest he
 The models were not retrained and the test was not re-run: a second evaluation needs a new agreed
 test strategy.
 
-The v2 test is one-time and DOI-grouped: whole papers absent from the training sources. Treat a
+The v2 test is one-time and DOI-grouped: papers absent from the training target rows (one paper, jacs.7b05881, had 9 non-target rows in training; the split now excludes those). Treat a
 predicted zT as about ±0.2. The Seebeck sign is right on 90 % of test rows and 81 % of n-type rows
 (v1: every n-type candidate came out p-type); 889 of 1,984 n-type screening candidates are still
 predicted p-type and keep `sign_mismatch=True`, so filter them before using the list. Br-doped

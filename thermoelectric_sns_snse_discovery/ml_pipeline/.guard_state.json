@@ -2,13 +2,14 @@
   "test_fingerprint": "89d6f308d612d38a91c73dbc5f19247005e49accb2b1205d189ea1e32fdbfb77",
   "n_test": 369,
   "test_touches": 1,
-  "duplicates_dropped": 0,
-  "split": "group",
-  "created": "2026-12-05",
   "overrides_consumed": [
     "- Override: final test - user approved a second evaluation 2026-12-05 - reason: Raj added new datasets and chose \"New test from new papers\": a fresh one-time test of ~20 % of the rows of papers absent from sysTEm/ESTM, grouped by DOI; the 5 v1 test compositions (already used once) move into training. v1 results kept in final_test_v1.json."
   ],
   "used_fingerprints": {
+    "af8910d45a4038222e96cf9823d46373b5f3321e637e83ad36b9325f6197dcfc": 1,
     "89d6f308d612d38a91c73dbc5f19247005e49accb2b1205d189ea1e32fdbfb77": 1
-  }
+  },
+  "duplicates_dropped": 0,
+  "split": "group",
+  "created": "2026-12-05"
 }

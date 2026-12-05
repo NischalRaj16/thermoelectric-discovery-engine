@@ -41,6 +41,20 @@ def train_frames(tgt: pd.DataFrame, src: pd.DataFrame, test_dois):
     return train_t, src[~leak].reset_index(drop=True), int(leak.sum())
 
 
+def refuse_reused_papers(test_t: pd.DataFrame, state_dir: Path) -> None:
+    """A new test frame must not contain a paper scored by an earlier final test (unless it is that same frame)."""
+    fp = guard._fingerprint(test_t)
+    state_file = Path(state_dir) / guard.STATE_FILE
+    if state_file.is_file() and fp in json.loads(state_file.read_text()).get("used_fingerprints", {}):
+        return  # identical frame: its touch count is restored by guard.split
+    scored = set()
+    for f in Path(state_dir).glob("final_test*.json"):
+        scored |= set(json.loads(f.read_text()).get("test_papers", []))
+    again = sorted(scored & set(test_t.doi))
+    if again:
+        sys.exit(f"new test draw reuses already-scored papers {again}; agree a new test strategy first")
+
+
 def test_frame(df: pd.DataFrame, test_dois) -> pd.DataFrame:
     _, _, pool = frames(df)
     return pool[pool.doi.isin(set(test_dois))].reset_index(drop=True)
@@ -51,8 +65,13 @@ if __name__ == "__main__":
     tgt, src, pool = frames(df)
     if pool.empty:
         sys.exit("no new-paper rows to draw a test from; the frozen split is left untouched")
-    _tr, _val, test_t = guard.split(pool, target="zT_calc", group_col="doi", test_size=0.2, val_size=0.0,
-                                    seed=0, state_dir=HERE)
+    kw = dict(target="zT_calc", group_col="doi", test_size=0.2, val_size=0.0, seed=0)
+    # dry run first: every check finishes before the frozen state is touched
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        _, _, draft = guard.split(pool, state_dir=tmp, **kw)
+    refuse_reused_papers(draft, HERE)
+    _tr, _val, test_t = guard.split(pool, state_dir=HERE, **kw)
     test_dois = sorted(test_t.doi.unique())
     train_t, src, src_leak = train_frames(tgt, src, test_dois)
     assert len(train_t) + len(test_t) == len(tgt)
