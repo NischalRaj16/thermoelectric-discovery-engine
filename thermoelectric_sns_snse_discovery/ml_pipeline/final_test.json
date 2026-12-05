@@ -1,68 +1,92 @@
 {
-  "zT_MAE_all": 0.20623018965231438,
-  "zT_MAE_300_600K": 0.16337335164802333,
-  "n_rows": 369,
-  "n_rows_window": 213,
+  "zT_MAE_all": 0.3114195653547817,
+  "zT_MAE_300_600K": 0.25115950064196846,
+  "n_rows": 388,
+  "n_rows_window": 235,
   "zT_MAE_per_composition": {
-    "Bi0.0005Cl0.0015Se0.4862Sn0.5118": 0.1717,
-    "Bi0.001Cl0.0031Se0.4852Sn0.5107": 0.1122,
-    "Bi0.002Cl0.0061Se0.4832Sn0.5086": 0.094,
-    "Bi0.0031Cl0.0092Se0.4812Sn0.5065": 0.2979,
-    "Br0.0002Se0.4999Sn0.4999": 0.6987,
-    "Br0.0003Se0.4998Sn0.4998": 0.7749,
-    "Br0.0003Se0.4999Sn0.4999": 0.7558,
-    "Br0.005S0.495Sn0.5": 0.0165,
-    "Br0.015S0.485Sn0.5": 0.0411,
-    "Br0.01S0.49Sn0.5": 0.0096,
-    "Br0.02S0.48Sn0.5": 0.0468,
-    "I0.015S0.05Se0.435Sn0.5": 0.1168,
-    "I0.015Se0.485Sn0.5": 0.1039,
-    "Na0.005Pb0.0248Se0.5Sn0.4703": 0.1792,
-    "Na0.005Pb0.0297Se0.5Sn0.4653": 0.0896,
-    "Na0.005Pb0.0495Se0.5Sn0.4455": 0.0717,
-    "Na0.005Pb0.0742Se0.5Sn0.4208": 0.101,
-    "Na0.005Se0.5Sn0.495": 0.0899,
-    "Pb0.025Se0.5Sn0.475": 0.1795,
-    "Pb0.05Se0.5Sn0.45": 0.2231,
-    "Pb0.075Se0.5Sn0.425": 0.2166,
-    "Pb0.1Se0.5Sn0.4": 0.3209,
-    "S0.005Se0.495Sn0.5": 0.1086,
-    "S0.015Se0.485Sn0.5": 0.1033,
-    "S0.01Se0.49Sn0.5": 0.0986,
-    "S0.02Se0.48Sn0.5": 0.204,
-    "S0.5Sn0.5": 0.0166,
-    "Se0.4872Sn0.5128": 0.0037,
-    "Se0.49Sn0.5Te0.01": 0.1789,
-    "Se0.5Sn0.5": 0.0709
+    "Ag0.005Se0.5Sn0.495": 0.0508,
+    "Ag0.015Se0.5Sn0.485": 0.1529,
+    "Ag0.025S0.5Sn0.475": 0.0382,
+    "Ag0.025Se0.5Sn0.475": 0.2318,
+    "Ag0.035Se0.5Sn0.465": 0.327,
+    "Bi0.01Se0.5Sn0.49": 0.0523,
+    "Bi0.02Se0.5Sn0.48": 0.7535,
+    "Bi0.03Se0.5Sn0.47": 0.692,
+    "Na0.0025S0.5Sn0.4975": 0.0894,
+    "Na0.005S0.05Se0.45Sn0.495": 0.4129,
+    "Na0.005S0.5Sn0.495": 0.1273,
+    "Na0.015S0.05Se0.45Sn0.485": 0.2864,
+    "Na0.015S0.5Sn0.485": 0.259,
+    "Na0.01S0.05Se0.45Sn0.49": 0.2105,
+    "Na0.01S0.5Sn0.49": 0.127,
+    "Na0.01Se0.485Sn0.49Te0.015": 0.7026,
+    "Na0.01Se0.4875Sn0.49Te0.0125": 0.8356,
+    "Na0.01Se0.4925Sn0.49Te0.0075": 0.9393,
+    "Na0.01Se0.495Sn0.49Te0.005": 0.7612,
+    "Na0.01Se0.4975Sn0.49Te0.0025": 0.6518,
+    "Na0.01Se0.49Sn0.49Te0.01": 1.1555,
+    "Pb0.005Se0.5Sn0.485Zn0.01": 0.1182,
+    "Pb0.005Se0.5Sn0.48Zn0.015": 0.1669,
+    "Pb0.005Se0.5Sn0.495": 0.09,
+    "Pb0.005Se0.5Sn0.49Zn0.005": 0.1176,
+    "S0.05Se0.45Sn0.5": 0.159,
+    "S0.1Se0.4Sn0.5": 0.0506,
+    "S0.4Se0.1Sn0.5": 0.0025,
+    "S0.5Sn0.5": 0.023,
+    "Se0.5Sn0.5": 0.3762
   },
-  "S_MAE_uV": 159.68943713807727,
-  "S_sign_agreement": 0.8970189701897019,
-  "ood_flag_rate": 0.14092140921409213,
+  "S_MAE_uV": 125.97790351993329,
+  "S_sign_agreement": 0.9948453608247423,
+  "ood_flag_rate": 0.4020618556701031,
   "test_papers": [
-    "10.1002/aenm.201500360",
-    "10.1007/s11664-014-3127-0",
-    "10.1016/j.jallcom.2020.153869",
-    "10.1016/j.scriptamat.2019.05.043",
-    "10.1021/acsami.0c04331",
-    "10.1021/jacs.7b05881",
-    "10.1063/1.4880817",
-    "10.1063/1.4942890",
-    "10.1126/science.aaq1479"
+    "10.1016/j.mattod.2017.11.005",
+    "10.1016/j.nanoen.2015.04.024",
+    "10.1016/j.nanoen.2018.09.025",
+    "10.1021/acsami.7b08770",
+    "10.1021/jacs.8b12450",
+    "10.1038/ncomms13713",
+    "10.1039/c4ta01643b",
+    "10.1039/c4ta06955b"
   ],
-  "unseen_composition_rows": 263,
-  "zT_MAE_300_600K_unseen_compositions": 0.21499632027081994,
-  "n_type_rows": 175,
-  "S_sign_agreement_n_type": 0.8114285714285714,
-  "zT_MAE_300_600K_mean_baseline": 0.32205223791258003,
-  "audit": {
-    "status": "leak found after evaluation; no re-evaluation",
-    "leaked_paper": "10.1021/jacs.7b05881",
-    "leaked_rows": "9 non-target source rows in source_train.csv",
-    "zT_MAE_300_600K_untouched_papers": 0.183,
-    "n_papers_untouched": 8,
-    "n_rows_window_untouched": 163,
-    "zT_MAE_300_600K_mean_baseline_untouched": 0.339,
-    "zT_MAE_300_600K_leaked_paper": 0.098,
-    "headline": "zT_MAE_300_600K_untouched_papers"
-  }
+  "unseen_composition_rows": 265,
+  "zT_MAE_300_600K_unseen_compositions": 0.3159603349983274,
+  "n_type_rows": 56,
+  "S_sign_agreement_n_type": 0.9642857142857143,
+  "zT_MAE_300_600K_mean_baseline": 0.33986675953288237,
+  "split_version": 3,
+  "zT_MAE_300_600K_by_paper": {
+    "10.1016/j.mattod.2017.11.005": {
+      "rows": 24,
+      "mae": 0.1147
+    },
+    "10.1016/j.nanoen.2015.04.024": {
+      "rows": 2,
+      "mae": 0.0718
+    },
+    "10.1016/j.nanoen.2018.09.025": {
+      "rows": 27,
+      "mae": 0.0614
+    },
+    "10.1021/acsami.7b08770": {
+      "rows": 64,
+      "mae": 0.0738
+    },
+    "10.1021/jacs.8b12450": {
+      "rows": 39,
+      "mae": 0.834
+    },
+    "10.1038/ncomms13713": {
+      "rows": 38,
+      "mae": 0.3719
+    },
+    "10.1039/c4ta01643b": {
+      "rows": 32,
+      "mae": 0.0879
+    },
+    "10.1039/c4ta06955b": {
+      "rows": 9,
+      "mae": 0.0303
+    }
+  },
+  "note": "One-time v3 test (guard touch 1). Window MAE 0.251 vs baseline 0.340. Paper 10.1021/jacs.8b12450 (Na+Te SnSe, high room-temperature zT, probably polycrystalline) scores 0.834; the other 7 papers 0.135. Nothing was changed after scoring. v2 results: final_test_v2.json."
 }

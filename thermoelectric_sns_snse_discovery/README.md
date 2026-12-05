@@ -10,32 +10,40 @@ The modelling log, gate decisions and all figures are in [ml_pipeline/PIPELINE.m
 
 ## How well it works (read this first)
 
-Data v2: sysTEm + ESTM + Starrydata2 + Fakhri 2026 (see [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)),
-2,132 SnS/SnSe rows from 55 papers. zT MAE in 300-600 K:
+Data: sysTEm + ESTM + Starrydata2 + Fakhri 2026 (see [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)),
+2,132 SnS/SnSe rows from 55 papers. zT MAE in 300-600 K. Each test was scored once on papers
+that no earlier model had trained on; v1 and v2 records are kept as `*_v1.*` / `*_v2.*`.
 
-| | v1 (sysTEm only) | v2 (all sources) |
-|---|---|---|
-| mean-value baseline | 0.272 | 0.316 (CV) / 0.322 (test) |
-| deployed consensus, cross-validation by composition | 0.127 | 0.159 |
-| deployed consensus, one-time test, all 9 test papers | 0.243 (5 compositions) | 0.163 (369 rows; one paper partly leaked, see below) |
-| same test, the 26 compositions never seen in training | | 0.215 |
-| **same test, the 8 papers never seen in training (headline)** | | **0.183** (baseline 0.339) |
+| | v1 (sysTEm only) | v2 (all sources) | **v3 (current)** |
+|---|---|---|---|
+| mean-value baseline (test) | 0.272 | 0.322 | 0.340 |
+| deployed consensus, cross-validation by composition | 0.127 | 0.159 | 0.138 |
+| deployed consensus, one-time test | 0.243 (5 compositions) | 0.183 (8 clean papers) | **0.251** (8 papers, 235 rows) |
+| same test, compositions never seen in training | | 0.215 | 0.316 |
+| same test, without the one outlier paper | | | 0.135 (7 papers) |
 
-**Leak found after the test.** Nine non-SnS/SnSe rows (`Na0.01(Sn0.8Pb0.2)0.99Se`, Starrydata2
-clean 50 K) from one test paper, 10.1021/jacs.7b05881, were left in the source training set. The
-split now removes every row of a test paper from training. Scored on the 8 untouched papers the
-test MAE is 0.183 (that one paper alone scored 0.098), so 0.183 is the honest headline number.
-The models were not retrained and the test was not re-run: a second evaluation needs a new agreed
-test strategy.
+**v3 is the current model and test.** After a leak was found in the v2 test (nine source rows of
+one test paper had stayed in training), everything was retrained on a fresh split: 25 % of the rows
+of new papers that no earlier test had scored, grouped by DOI, with no row of a test paper in
+training. The neural network was retuned on cross-validation before the test and now is part of
+the deployed consensus (`models/deploy.json`).
 
-The v2 test is one-time and DOI-grouped: papers absent from the training target rows (one paper, jacs.7b05881, had 9 non-target rows in training; the split now excludes those). Treat a
-predicted zT as about ±0.2. The Seebeck sign is right on 90 % of test rows and 81 % of n-type rows
-(v1: every n-type candidate came out p-type); 889 of 1,984 n-type screening candidates are still
-predicted p-type and keep `sign_mismatch=True`, so filter them before using the list. Br-doped
-n-type SnSe is the worst test case (zT MAE about 0.7). Triple-co-doped rows are essentially
-absent from the data, so triple candidates are extrapolations and are labelled as such. The
-physics-constrained NN is trained and reported but left out of the deployed consensus
-(`models/deploy.json`), because on the larger data it lost to the tree models in cross-validation.
+Most of the v3 test error comes from one paper, 10.1021/jacs.8b12450 (Na + Te co-doped SnSe):
+its measured zT is 0.76 at 300 K rising to 1.37 at 600 K, while the model predicts 0.09-0.43
+(MAE 0.834). The samples are listed as bulk with density and grain size, so probably
+polycrystalline, and their room-temperature zT is far above comparable training data. A second
+paper, 10.1038/ncomms13713, scores 0.372. The other six papers score 0.03-0.12. Nothing was
+changed after the test. In short: the model is about ±0.15 on systems like its training data and
+can miss badly (by a factor of 3-5 in zT) on an unusually good new material, which is exactly
+the case a discovery engine cares about. Treat high-ranked candidates as hypotheses to test, not
+predictions.
+
+The Seebeck sign is right on 99.5 % of v3 test rows and 96 % of n-type rows (v1: every n-type
+candidate came out p-type). Candidates whose predicted S sign disagrees with the dopant type keep
+`sign_mismatch=True`; filter them before using the list. In the v3 screen that is 1,174 of 1,984
+n-type candidates (v2: 889), so the good sign agreement on measured test rows does not carry over
+to most untested n-type compositions. Triple-co-doped rows are essentially
+absent from the data, so triple candidates are extrapolations and are labelled as such.
 
 ## Layout
 
