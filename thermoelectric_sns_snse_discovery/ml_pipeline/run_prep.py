@@ -1,4 +1,9 @@
-"""Steps 4-8 (v2, 2026-12-05): cleaning (in tesd.data_pipeline), engineering, split, features.
+"""Steps 4-8 (v3, 2026-12-05): cleaning (in tesd.data_pipeline), engineering, split, features.
+
+Split v3 (Raj, "do it", 2026-12-05, after the v2 leak audit): the one-time test is ~25 % of the rows
+of new papers that no earlier final test has scored (guard state `scored_groups`), grouped by DOI.
+The 9 papers scored by the v2 test move into training. No row of a test paper, target or source,
+reaches training.
 
 Split v2 (user decision 2026-12-05, "New test from new papers"):
 - The one-time test set is ~20 % of the rows of NEW papers only: target-family rows whose DOI is
@@ -64,9 +69,12 @@ def test_frame(df: pd.DataFrame, test_dois) -> pd.DataFrame:
 if __name__ == "__main__":
     df = pd.read_csv(ROOT / "data/processed/merged_dataset.csv")
     tgt, src, pool = frames(df)
+    _state = HERE / guard.STATE_FILE
+    scored = set(json.loads(_state.read_text()).get("scored_groups", [])) if _state.is_file() else set()
+    pool = pool[~pool.doi.isin(scored)].reset_index(drop=True)  # scored papers go to training
     if pool.empty:
         sys.exit("no new-paper rows to draw a test from; the frozen split is left untouched")
-    kw = dict(target="zT_calc", group_col="doi", test_size=0.2, val_size=0.0, seed=0)
+    kw = dict(target="zT_calc", group_col="doi", test_size=0.25, val_size=0.0, seed=0)
     # dry run first: every check finishes before the frozen state is touched
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
@@ -89,7 +97,8 @@ if __name__ == "__main__":
     train_t.to_csv(ROOT / "data/processed/target_train.csv", index=False)
     test_t.to_csv(ROOT / "data/processed/target_test_FROZEN.csv", index=False)
     unseen = sorted(set(test_t.comp_key) - set(train_t.comp_key))
-    split = {"version": 2, "strategy": "new papers only (DOI not in sysTEm/ESTM), grouped by DOI, 20 % of pool rows",
+    split = {"version": 3, "strategy": "new papers (DOI not in sysTEm/ESTM) never scored by an earlier test, grouped by DOI, 25 % of pool rows",
+             "papers_moved_to_training_after_scoring": sorted(scored),
              "source_rows": len(src), "target_train_rows": len(train_t), "target_test_rows": len(test_t),
              "pool_rows": len(pool), "pool_papers": int(pool.doi.nunique()),
              "target_test_dois": test_dois,
@@ -107,11 +116,11 @@ if __name__ == "__main__":
     f, axes = plt.subplots(1, 2, figsize=(13, 4.5))
     axes[0].barh(corr.index[::-1], corr.values[::-1]); axes[0].set_title("|corr| with log10 sigma (training rows)")
     counts = pd.DataFrame({"train": train_t.groupby("host").size(), "test": test_t.groupby("host").size()}).fillna(0)
-    counts.plot.bar(ax=axes[1]); axes[1].set_title("Target-family rows per split (v2: new-paper test)")
+    counts.plot.bar(ax=axes[1]); axes[1].set_title("Target-family rows per split (v3: unscored new-paper test)")
     axes[1].set_ylabel("rows")
     guard.fig(4, "features_and_split", f,
         f"Left: the 15 features most correlated with log10 sigma on training rows only (top: {corr.index[0]}, |r|={corr.iloc[0]:.2f}); none is near 1, so no single feature leaks the target. "
-        f"Right: split v2. The one-time test holds {len(test_t)} rows from {len(test_dois)} papers that no source "
-        f"in the earlier build contained ({len(unseen)} of its {test_t.comp_key.nunique()} compositions never appear in training); "
-        f"training has {len(train_t)} target rows, including the v1 test compositions.", state_dir=HERE)
+        f"Right: split v3. The one-time test holds {len(test_t)} rows from {len(test_dois)} papers that no source "
+        f"in the earlier build contained and no earlier test scored ({len(unseen)} of its {test_t.comp_key.nunique()} compositions never appear in training); "
+        f"training has {len(train_t)} target rows, including the v1 test compositions and the v2 test papers.", state_dir=HERE)
     print(json.dumps({k: v for k, v in split.items() if k != "target_train_groups"}, indent=1)); print(counts)

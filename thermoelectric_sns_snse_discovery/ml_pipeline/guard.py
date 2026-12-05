@@ -73,7 +73,7 @@ def _time_indices(df, time_col, n_train, n_val):
 
 
 def _group_indices(df, group_col, n_test, n_val, rng):
-    groups = df[group_col].unique()
+    groups = np.array(df[group_col].unique(), dtype=object)  # plain array: shuffling an extension array is unsafe
     rng.shuffle(groups)
     counts = df[group_col].value_counts()
     test_groups, val_groups, seen = set(), set(), 0

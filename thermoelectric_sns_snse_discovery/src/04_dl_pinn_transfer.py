@@ -22,11 +22,12 @@ from tesd.pinn import NNConfig, PhysicsNN  # noqa: E402
 from tesd.training_data import load_split  # noqa: E402
 
 
-def run(split, out_dir: Path, cfg: NNConfig, n_splits: int = 5, log=print):
+def run(split, out_dir: Path, cfg: NNConfig, n_splits: int = 5, log=print, pretrain_cfg: NNConfig = None):
     out_dir.mkdir(parents=True, exist_ok=True)
     feats = list(split.Xs.columns)
     log("stage 1: pretraining on source rows (shared by all folds; source holds no target rows)")
-    base = PhysicsNN(feats, cfg).pretrain(split.Xs, split.Ys, split.Ys["zT"])
+    base = PhysicsNN(feats, pretrain_cfg or cfg).pretrain(split.Xs, split.Ys, split.Ys["zT"])
+    base.cfg = cfg  # fine-tune settings (equal to the pretrain ones unless a tuned config says otherwise)
     g = split.groups.values
     k = min(n_splits, len(np.unique(g)))
     oof = pd.DataFrame(index=split.Xt.index, columns=["log_sigma", "S_uV", "log_kappa"], dtype=float)
@@ -52,9 +53,14 @@ def run(split, out_dir: Path, cfg: NNConfig, n_splits: int = 5, log=print):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--fast", action="store_true")
+    ap.add_argument("--config", type=Path, default=None,
+                    help="JSON with best_config from ml_pipeline/run_nn_tune.py (chosen on CV only)")
     a = ap.parse_args(argv)
-    cfg = NNConfig().fast() if a.fast else NNConfig()
-    res = run(load_split(ROOT), ROOT / "models/dl_transfer_pinn", cfg)
+    tuned = json.loads(a.config.read_text()) if a.config else {}
+    cfg = NNConfig(**tuned["best_config"]) if tuned else NNConfig()
+    pre = NNConfig(**tuned["pretrain_config"]) if "pretrain_config" in tuned else None
+    cfg, pre = (cfg.fast(), pre.fast() if pre else None) if a.fast else (cfg, pre)
+    res = run(load_split(ROOT), ROOT / "models/dl_transfer_pinn", cfg, pretrain_cfg=pre)
     for s, m in res["metrics"].items():
         print(f"{s:18s} zT MAE {m['zT_derived']['MAE']:.3f}  R2 {m['zT_derived']['R2']:.3f} | "
               f"logσ R2 {m['log_sigma']['R2']:.3f}  S MAE {m['S_uV']['MAE']:.1f}  logκ R2 {m['log_kappa']['R2']:.3f}")
