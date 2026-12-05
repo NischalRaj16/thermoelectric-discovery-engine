@@ -53,6 +53,26 @@ Spec: docs/BUILD_SPEC.md. Data: sysTEm v1 (public, MIT) downloaded for validatio
 
 - Gate D: wrap-up 2026-12-05 (report below; reviewed by the user in the PR)
 
+- Override: final test - user approved a second evaluation 2026-12-05 - reason: Raj added new datasets and chose "New test from new papers": a fresh one-time test of ~20 % of the rows of papers absent from sysTEm/ESTM, grouped by DOI; the 5 v1 test compositions (already used once) move into training. v1 results kept in final_test_v1.json.
+
+## Rerun v2 with new data (2026-12-05)
+
+New sources (see docs/DATA_SOURCES.md): Starrydata2 SnS/SnSe curves (snapshot 2026-11-16), Starrydata2
+clean 50 K table (2025-05 snapshot), Fakhri et al. 2026 source data; ESTM merged at paper level.
+Steps 1-16 are rerun on the merged data under the same contract; results in the v2 rows below.
+
+| # | Step | v2 result |
+|---|---|---|
+| 1-2 | Inspection, EDA | 91,350 rows merged; 89,471 trainable. Target family 2,132 rows / 144 compositions / 55 papers (v1: 257 / 27 / 11); SnS 309 rows (v1: 28); 342 single-crystal rows; dual-doped 296 rows, triple essentially none |
+| 4 | Cleaning | as v1, plus: Starrydata films, non-experimental samples, two-curves-per-property samples and unknown element symbols excluded; Fakhri sheets read first block only |
+| 5 | Engineering | paper-level ESTM drop (4,817 rows); extras de-duplicated at (DOI, composition) (2,914 rows) |
+| 6 | Split v2 | test = 9 papers absent from sysTEm/ESTM, 369 rows (213 in 300-600 K, 175 n-type, 263 rows of 26 compositions never in training), DOI-grouped; train 1,763 target rows incl. v1 test; 87,339 source rows. 1 test row has a near-duplicate (same composition and T, S/sigma/kappa within 2 %) in training |
+| 9-12 | Baseline, training, evaluation | OOF zT MAE 300-600 K: mean 0.316, target_only 0.205, xgb_transfer 0.193, cat_weighted 0.157, NN 0.281 (v1 0.122), xgb_warmstart 0.259 (v1 12.2). Seebeck OOF R2 0.89 (best). Hyperparameters unchanged (target_weight 5 kept although the source/target ratio grew ~10x) |
+| 11 | Deployment choice | NN dropped from the consensus on CV evidence (with NN 0.181, without 0.159); recorded in models/deploy.json. Validation only |
+| 13 | Error analysis | worst OOF composition Na0.005Se0.5013Sn0.4937 (MAE 0.97, measured zT up to 2.55); spread vs error r=0.32 |
+| 14 | Final test v2 | zT MAE 0.163 in 300-600 K (mean baseline 0.322), 0.206 all T; unseen compositions 0.215; S sign right on 90 % of rows and 81 % of n-type rows; S MAE 160 uV/K. Worst: Br-doped SnSe (n-type, MAE 0.70-0.77) |
+| 15 | Screening, inverse design | 4,960 candidates, 49 WF-rejected; n-type candidates predicted n-type 1,095 of 1,984 (v1: 0). Inverse design (poly, maxiter 10): 65/65 valid, best Sn0.9442Ag0.0142Mg0.0274Na0.0142Se0.8412S0.1588 zT_avg 1.34 (spread 0.50); SnS best 0.37 |
+
 ## Wrap-up (Gate D)
 
 - **Held-out result.** The one-time test on 5 unseen compositions gave zT MAE 0.243 in 300-600 K,
@@ -96,3 +116,17 @@ Model rationale:
 - Figure 12_oof_transport_targets.png: Per-target parity. kappa is learned well (R2 up to 0.84); sigma moderately (best R2 0.33); the Seebeck coefficient is the weak link (best MAE 61 uV/K), including sign errors that zT = S^2 sigma T / kappa hides. Screening therefore flags candidates whose predicted S sign disagrees with the dopant type.
 - Step 14 final test: zT_MAE=0.3230 (touch 1, 2026-12-05)
 - Figure 13_error_slices.png: Consensus out-of-fold error by temperature, number of extra elements, host, and against the model spread. Error grows with T (MAE 0.09 below 300 K to 0.47 at 700 K and above) because zT grows with T. SnS has only 23 training rows. Worst composition: Se0.4872Sn0.5128 (MAE 0.77, measured zT up to 0.04). Model spread correlates with error at r=0.46, so it is a usable (rough) warning, not a calibrated interval.
+- Figure 04_features_and_split.png: Left: the 15 features most correlated with log10 sigma on training rows only (top: mp_ion1_avgdev, |r|=0.43); none is near 1, so no single feature leaks the target. Right: split v2. The one-time test holds 369 rows from 9 papers that no source in the earlier build contained (26 of its 30 compositions never appear in training); training has 1763 target rows, including the v1 test compositions.
+- Figure 01_missingness.png: 5 of 12 columns have missing values; worst is zT_calc at 0.7%.
+- Figure 02_target_balance.png: zT_calc ranges -0.000618 to 4.51 with median 0.287; a mean-predictor baseline is the number to beat.
+- Figure 02_correlations.png: Strongest correlation with zT_calc: kappa_W_mK (0.26); anything above 0.95 is a leakage suspect.
+- Figure 02_target_family_transport_vs_t.png: Measured sigma, S and kappa vs T for the 2132 trainable SnS/SnSe rows (144 compositions, 55 papers). SnS has only 309 rows, so SnS predictions lean on transfer from SnSe and the wider dataset.
+- Figure 02_doping_class_coverage.png: Rows per doping class: single=1091, pure=745, dual=296. Triple-co-doped compositions are essentially absent, so every triple candidate the screen ranks is an extrapolation and must be flagged.
+- Figure 02_temperature_coverage.png: 1256 of 2132 target rows lie in the 300-600 K window (green). Training uses all temperatures; predictions are only reported in the window.
+- Figure 12_cv_model_comparison.png: Out-of-fold zT error on compositions each model never saw, 300-600 K. Best: cat_weighted (MAE 0.157) vs mean baseline 0.316. The XGBoost warm-start variant is left off the chart: its MAE was 0.3, a failure recorded in the PR. Source-only and ridge do worse than the mean baseline, so transfer only helps once target rows are used.
+- Figure 12_oof_transport_targets.png: Per-target parity. kappa is learned well (R2 up to 0.45); sigma moderately (best R2 0.70); the Seebeck coefficient is the weak link (best MAE 66 uV/K), including sign errors that zT = S^2 sigma T / kappa hides. Screening therefore flags candidates whose predicted S sign disagrees with the dopant type.
+- Figure 12_oof_parity.png: Predicted vs measured zT for held-out compositions (deployed consensus = xgb_transfer + cat_weighted). The mean baseline is a flat line; the transfer models follow the diagonal but under-predict the highest zT values, which come from few compositions. Window MAE: target-only 0.205, cat_weighted 0.157, consensus 0.159.
+- Figure 12_oof_transport_targets.png: Per-target parity, out-of-fold. Best R2: log sigma 0.70, log kappa 0.45; best Seebeck MAE 66 uV/K. Sign errors in S are hidden by zT = S^2 sigma T / kappa, so screening still flags candidates whose predicted S sign disagrees with the dopant type.
+- Figure 13_error_slices.png: Consensus out-of-fold error by temperature, number of extra elements, host, and against the model spread. Error grows with T (MAE 0.01 below 300 K to 0.37 at 700 K and above) because zT grows with T. SnS has only 251 training rows. Worst composition: Na0.005Se0.5013Sn0.4937 (MAE 0.97, measured zT up to 2.55). Model spread correlates with error at r=0.32, so it is a usable (rough) warning, not a calibrated interval.
+- Figure 12_cv_model_comparison.png: Out-of-fold zT error on compositions each model never saw, 300-600 K. Best: cat_weighted (MAE 0.157) vs mean baseline 0.316. XGBoost warm start (left off the chart for scale in v1, when it failed at 12.2): 0.259. Source-only and ridge do worse than the mean baseline, so transfer only helps once target rows are used.
+- Step 14 final test: zT_MAE=0.2062 (touch 1, 2026-12-05)

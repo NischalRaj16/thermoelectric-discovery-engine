@@ -80,8 +80,10 @@ def objective_factory(fam: Family, predict_fn: Callable, mode: str, target: Opti
             return -(float(p["zT_mean"].mean()) - k_spread * float(p["zT_std"].mean()))
         val = float(p[prop].mean())
         scale = abs(target) if abs(target) > 1e-9 else 1.0  # target 0: absolute error
-        # feasible mismatches stay below PENALTY so infeasible points never win
-        return min(abs(val - target) / scale, 0.999 * PENALTY)
+        # strictly increasing and bounded below PENALTY: infeasible points never win and
+        # the ordering of large mismatches is kept
+        r = abs(val - target) / scale
+        return 0.999 * PENALTY * r / (1.0 + r)
     return f
 
 

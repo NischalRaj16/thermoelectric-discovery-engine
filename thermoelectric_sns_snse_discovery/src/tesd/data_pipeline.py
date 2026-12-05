@@ -8,7 +8,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -136,13 +136,29 @@ def _parse_rows(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def merge_sources(system: Optional[pd.DataFrame], estm: Optional[pd.DataFrame]) -> tuple[pd.DataFrame, dict]:
-    """Concatenate and de-duplicate (spec 4.2). sysTEm wins on collision."""
+def merge_sources(system: Optional[pd.DataFrame], estm: Optional[pd.DataFrame],
+                  extras: Sequence[pd.DataFrame] = ()) -> tuple[pd.DataFrame, dict]:
+    """Concatenate and de-duplicate (spec 4.2). Priority: sysTEm > ESTM > extras in order.
+
+    - ESTM is a subset of sysTEm, which re-verified it. ESTM rows from a paper sysTEm
+      already holds are dropped (paper level), then the row-level key below applies.
+    - Each extra source (curve-derived, resampled on its own T grid) is added at
+      (paper, composition) level: a material from a paper already present from a
+      higher-priority source is dropped whole, so a digitised copy never sits next to
+      the verified one.
+    """
+    if system is not None and estm is not None:
+        n0 = len(estm)
+        estm = estm[~estm["doi"].isin(set(system["doi"]))]
+        estm_paper_drop = n0 - len(estm)
+    else:
+        estm_paper_drop = 0
     frames = [f for f in (system, estm) if f is not None]
-    if not frames:
+    if not frames and not extras:
         raise ValueError("no data source loaded")
-    df = pd.concat(frames, ignore_index=True)
-    df = _parse_rows(df)
+    df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    if len(df):
+        df = _parse_rows(df)
     sig3 = df["sigma_S_m"].map(lambda v: float(f"{v:.3g}") if pd.notna(v) and v != 0 else v)
     key_comp = df["comp_key"].fillna(df["formula_raw"])
     df["_dedup_key"] = (df["doi"] + "|" + key_comp + "|" + df["T_K"].round(0).astype(str)
@@ -154,15 +170,30 @@ def merge_sources(system: Optional[pd.DataFrame], estm: Optional[pd.DataFrame]) 
     dropped = df[dup]["source"].value_counts().to_dict()
     df = df[~dup].drop(columns=["_prio"]).reset_index(drop=True)
     report = {"rows_before": before, "dropped_as_duplicate": dropped,
-              "rows_after": df["source"].value_counts().to_dict()}
+              "estm_rows_dropped_paper_in_sysTEm": int(estm_paper_drop)}
+    for ex in extras:
+        if ex is None or not len(ex):
+            continue
+        ex = _parse_rows(ex)
+        name = ex["source"].iloc[0]
+        have = set(zip(df["doi"], df["comp_key"].fillna(df["formula_raw"])))
+        k = list(zip(ex["doi"], ex["comp_key"].fillna(ex["formula_raw"])))
+        keep = np.array([kk not in have for kk in k])
+        report["rows_before"][name] = int(len(ex))
+        report["dropped_as_duplicate"][name] = int((~keep).sum())
+        df = pd.concat([df, ex[keep]], ignore_index=True)
+    report["rows_after"] = df["source"].value_counts().to_dict()
     return df, report
 
 
 def apply_crystallinity(df: pd.DataFrame, overrides_path=None) -> pd.DataFrame:
+    """Default polycrystal; keep tags a source already set; then apply DOI overrides."""
     df = df.copy()
-    df["is_single_crystal"] = 0
-    df["axis"] = "none"
-    df["crystallinity_source"] = "default_assumed"
+    for col, default in (("is_single_crystal", 0), ("axis", "none"), ("crystallinity_source", "default_assumed")):
+        if col not in df:
+            df[col] = default
+        df[col] = df[col].where(df[col].notna(), default)
+    df["is_single_crystal"] = df["is_single_crystal"].astype(int)
     if overrides_path is None or not Path(overrides_path).exists():
         return df
     ov = pd.read_csv(overrides_path)
@@ -205,10 +236,10 @@ def audit_physics(df: pd.DataFrame, zt_tol: float = 0.20, lorenz_mode: str = "ki
 
 
 def build_dataset(system_path=None, estm_path=None, overrides_path=None,
-                  zt_tol: float = 0.20) -> tuple[pd.DataFrame, dict]:
+                  zt_tol: float = 0.20, extras: Sequence[pd.DataFrame] = ()) -> tuple[pd.DataFrame, dict]:
     system = load_system(system_path) if system_path and Path(system_path).exists() else None
     estm = load_estm(estm_path) if estm_path and Path(estm_path).exists() else None
-    df, report = merge_sources(system, estm)
+    df, report = merge_sources(system, estm, extras)
     df = apply_crystallinity(df, overrides_path)
     df = audit_physics(df, zt_tol=zt_tol)
     df["is_synthetic"] = False

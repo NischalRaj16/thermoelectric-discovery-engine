@@ -10,24 +10,30 @@ The modelling log, gate decisions and all figures are in [ml_pipeline/PIPELINE.m
 
 ## How well it works (read this first)
 
-Measured on compositions the models never saw, grouped by composition:
+Data v2: sysTEm + ESTM + Starrydata2 + Fakhri 2026 (see [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)),
+2,132 SnS/SnSe rows from 55 papers. zT MAE in 300-600 K:
 
-| | zT MAE, 300-600 K |
-|---|---|
-| mean-value baseline (cross-validation) | 0.272 |
-| consensus, cross-validation on 22 training compositions | 0.127 |
-| consensus, one-time test on 5 held-out compositions | **0.243** |
+| | v1 (sysTEm only) | v2 (all sources) |
+|---|---|---|
+| mean-value baseline | 0.272 | 0.316 (CV) / 0.322 (test) |
+| deployed consensus, cross-validation by composition | 0.127 | 0.159 |
+| deployed consensus, one-time test | 0.243 (5 compositions) | **0.163** (9 papers never seen, 369 rows) |
+| same test, the 26 compositions never seen in training | | 0.215 |
 
-The test number is the honest one. Treat a predicted zT as ±0.25. Thermal conductivity is
-learned well, conductivity moderately, and the Seebeck coefficient worst. Every n-type (Bi, Sb)
-candidate is predicted p-type, so the screen marks those `sign_mismatch=True`. They stay in the ranked output: filter them out before using the list. There are no
-triple-co-doped rows and only 23 SnS rows in the training data: those predictions are
-extrapolations and are labelled as such.
+The v2 test is one-time and DOI-grouped: whole papers absent from the training sources. Treat a
+predicted zT as about ±0.2. The Seebeck sign is right on 90 % of test rows and 81 % of n-type rows
+(v1: every n-type candidate came out p-type); 889 of 1,984 n-type screening candidates are still
+predicted p-type and keep `sign_mismatch=True`, so filter them before using the list. Br-doped
+n-type SnSe is the worst test case (zT MAE about 0.7). Triple-co-doped rows are essentially
+absent from the data, so triple candidates are extrapolations and are labelled as such. The
+physics-constrained NN is trained and reported but left out of the deployed consensus
+(`models/deploy.json`), because on the larger data it lost to the tree models in cross-validation.
 
 ## Layout
 
 ```
-data/raw/ESTM_Dataset/estm_clean_4830.csv            (not in git; loader tested on a fixture only)
+data/raw/ESTM_Dataset/estm_clean_4830.csv            (not in git)
+data/raw/starrydata2/, data/raw/source_data/        (not in git; optional extra sources, docs/DATA_SOURCES.md)
 data/raw/sysTEm_raw/sysTEm_raw/sysTEm_dataset.xlsx   (not in git; validated on the real file)
 data/processed/        merged dataset, features, frozen split (not in git)
 config/crystallinity_overrides.csv   DOI -> single crystal / axis tags
@@ -83,4 +89,6 @@ in which case every output row says `SYNTHETIC-FIXTURE (not a prediction)`.
 
 sysTEm: Integr. Mater. Manuf. Innov. 15, 181 (2026), doi:10.1007/s40192-026-00446-5.
 ESTM: npj Comput. Mater. (2022), doi:10.1038/s41524-022-00897-2.
+Starrydata2 (NIMS), CC BY 4.0; clean 50 K table via teMatDb (Ryu et al., arXiv:2505.19150).
+Fakhri et al., Nat. Commun. 17, 10803 (2026), doi:10.1038/s41467-026-77691-x (source data).
 Element properties: vendored `elements.py` by Christoph Gohlke (BSD-3), see THIRD_PARTY_NOTICES.md.

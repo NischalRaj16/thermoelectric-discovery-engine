@@ -30,8 +30,11 @@ tgt = pd.read_csv(ROOT / "data/processed/target_train.csv")
 Y = make_targets(tgt)
 T = tgt["T_K"].values
 M = ROOT / "models"
-parts = [pd.read_csv(M / "ml_transfer/oof_xgb_transfer.csv"), pd.read_csv(M / "ml_transfer/oof_cat_weighted.csv"),
-         pd.read_csv(M / "dl_transfer_pinn/oof_nn.csv")]
+_dep = M / "deploy.json"
+_use_nn = json.loads(_dep.read_text()).get("use_nn", True) if _dep.exists() else True
+parts = [pd.read_csv(M / "ml_transfer/oof_xgb_transfer.csv"), pd.read_csv(M / "ml_transfer/oof_cat_weighted.csv")]
+if _use_nn:
+    parts.append(pd.read_csv(M / "dl_transfer_pinn/oof_nn.csv"))
 zp = np.mean([derived_zT(p[list(TARGETS)], T) for p in parts], axis=0)
 zs = np.std([derived_zT(p[list(TARGETS)], T) for p in parts], axis=0)
 err = pd.DataFrame({"comp_key": tgt["comp_key"], "host": tgt["host"], "T_K": T,
@@ -70,12 +73,17 @@ if "--step13-only" in sys.argv:  # regenerate the error analysis without touchin
     sys.exit(0)
 # Rebuild the frozen frame exactly as guard.split saw it (a CSV round trip changes dtypes and
 # therefore the fingerprint); target_test_FROZEN.csv holds the same rows for reading.
-from tesd.data_pipeline import trainable_mask  # noqa: E402
-_df = pd.read_csv(ROOT / "data/processed/merged_dataset.csv")
-_df = _df[trainable_mask(_df)].reset_index(drop=True)
-_tgt = _df[_df.is_target_family].reset_index(drop=True)
-_groups = json.loads((HERE / "split.json").read_text())["target_test_groups"]
-test = _tgt[_tgt.comp_key.isin(_groups)]
+from run_prep import test_frame  # noqa: E402
+_split = json.loads((HERE / "split.json").read_text())
+test = test_frame(pd.read_csv(ROOT / "data/processed/merged_dataset.csv"), _split["target_test_dois"])
+# the loaded models must have been trained on THIS split's training rows (never on the test papers)
+from tesd.data_pipeline import data_hash  # noqa: E402
+_meta = json.loads((M / "run_meta.json").read_text())
+_expect = data_hash(tgt) + "/" + data_hash(pd.read_csv(ROOT / "data/processed/source_train.csv"))
+if _meta.get("data_hash") != _expect:
+    sys.exit("models/run_meta.json does not match the current split: retrain (03, 04) before the final test")
+if (M / "dl_transfer_pinn/model.pt").stat().st_mtime < (HERE / "split.json").stat().st_mtime:
+    sys.exit("the NN is older than the current split: retrain (04) before the final test")
 pred = Predictor(M)
 captured = {}
 
@@ -105,7 +113,18 @@ res = {"zT_MAE_all": score, "zT_MAE_300_600K": float(np.mean(np.abs(yt[win] - co
        "S_MAE_uV": float(np.mean(np.abs(S_true - cons.S_uV_K.values))),
        "S_sign_agreement": float(np.mean(np.sign(S_true) == np.sign(cons.S_uV_K.values))),
        "ood_flag_rate": float(cons["ood_flag"].mean()) if "ood_flag" in cons else None,
-       "baseline_note": "OOF mean-baseline zT MAE was 0.458 (all T), 0.272 (300-600 K)"}
+       "test_papers": _split["target_test_dois"],
+       "unseen_composition_rows": int(test.comp_key.isin(_split["test_compositions_unseen_in_training"]).sum()),
+       "zT_MAE_300_600K_unseen_compositions": None,
+       "n_type_rows": int((test["S_V_K"] < 0).sum()),
+       "S_sign_agreement_n_type": None}
+_unseen = test.comp_key.isin(_split["test_compositions_unseen_in_training"]).values
+if (_unseen & win).any():
+    res["zT_MAE_300_600K_unseen_compositions"] = float(np.mean(np.abs(yt[_unseen & win] - cons.zT_mean.values[_unseen & win])))
+_n = S_true < 0
+if _n.any():
+    res["S_sign_agreement_n_type"] = float(np.mean(np.sign(cons.S_uV_K.values[_n]) < 0))
+res["zT_MAE_300_600K_mean_baseline"] = float(np.mean(np.abs(yt[win] - tgt.loc[(tgt.T_K >= 300) & (tgt.T_K <= 600), "zT_calc"].mean())))
 (HERE / "final_test.json").write_text(json.dumps(res, indent=1))
 pd.concat([test[["comp_key", "T_K", "zT_calc"]], cons[["zT_mean", "zT_std", "S_uV_K"]]], axis=1).to_csv(
     HERE / "final_test_predictions.csv", index=False)

@@ -1,27 +1,53 @@
 {
   "rows_before": {
-    "sysTEm": 8650
+    "sysTEm": 8650,
+    "ESTM": 13,
+    "Fakhri2026:source_data": 35,
+    "Starrydata2:20261116": 2114,
+    "Starrydata2:20250501_clean50K": 83525
   },
   "dropped_as_duplicate": {
-    "sysTEm": 73
+    "sysTEm": 73,
+    "Fakhri2026:source_data": 0,
+    "Starrydata2:20261116": 66,
+    "Starrydata2:20250501_clean50K": 2848
   },
+  "estm_rows_dropped_paper_in_sysTEm": 4817,
   "rows_after": {
-    "sysTEm": 8577
+    "Starrydata2:20250501_clean50K": 80677,
+    "sysTEm": 8577,
+    "Starrydata2:20261116": 2048,
+    "Fakhri2026:source_data": 35,
+    "ESTM": 13
   },
-  "n_rows": 8577,
+  "n_rows": 91350,
   "n_mixed_formula": 249,
-  "n_parse_error": 249,
-  "n_zt_inconsistent": 0,
-  "n_wf_violation": 140,
-  "n_trainable": 7567,
+  "n_parse_error": 360,
+  "n_zt_inconsistent": 225,
+  "n_wf_violation": 671,
+  "n_trainable": 89471,
   "target_family": {
-    "rows_trainable": 257,
-    "compositions": 27,
-    "papers": 11,
-    "single_crystal_rows": 31,
+    "rows_trainable": 2132,
+    "compositions": 144,
+    "papers": 55,
+    "single_crystal_rows": 342,
     "by_host": {
-      "SnSe": 229,
-      "SnS": 28
+      "SnSe": 1823,
+      "SnS": 309
     }
-  }
+  },
+  "extra_loaders": {
+    "starrydata_snsse_20261116": {
+      "samples_in": 371,
+      "dropped": {
+        "missing S, sigma or kappa": 121,
+        "several curves for one property": 20,
+        "film": 11,
+        "DataType=Reference": 6
+      },
+      "samples_kept": 213,
+      "rows": 2114
+    }
+  },
+  "data_hash": "530a69990aec"
 }

@@ -37,7 +37,7 @@ def _temps(a):
 
 def _predictor(a):
     from tesd.predictor import Predictor
-    return Predictor(MODELS, allow_synthetic=a.allow_synthetic, use_nn=not a.no_nn)
+    return Predictor(MODELS, allow_synthetic=a.allow_synthetic, use_nn=False if a.no_nn else None)
 
 
 def cmd_predict(a):

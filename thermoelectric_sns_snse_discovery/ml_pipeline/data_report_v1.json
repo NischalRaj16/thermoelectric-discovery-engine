@@ -1,0 +1,27 @@
+{
+  "rows_before": {
+    "sysTEm": 8650
+  },
+  "dropped_as_duplicate": {
+    "sysTEm": 73
+  },
+  "rows_after": {
+    "sysTEm": 8577
+  },
+  "n_rows": 8577,
+  "n_mixed_formula": 249,
+  "n_parse_error": 249,
+  "n_zt_inconsistent": 0,
+  "n_wf_violation": 140,
+  "n_trainable": 7567,
+  "target_family": {
+    "rows_trainable": 257,
+    "compositions": 27,
+    "papers": 11,
+    "single_crystal_rows": 31,
+    "by_host": {
+      "SnSe": 229,
+      "SnS": 28
+    }
+  }
+}

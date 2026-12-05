@@ -42,8 +42,10 @@ def test_units_and_dedup(tmp_path):
     assert s.loc[0, "S_V_K"] == pytest.approx(500e-6)
     assert e.loc[0, "sigma_S_m"] == pytest.approx(1000.0)  # already S/m
     df, rep = merge_sources(s, e)
-    # the ESTM SnSe 300 K row duplicates the sysTEm one (same DOI case-insensitively)
-    assert rep["dropped_as_duplicate"] == {"ESTM": 1}
+    # the ESTM SnSe row comes from a paper sysTEm already holds (same DOI case-insensitively):
+    # dropped at paper level, before the row-level key
+    assert rep["estm_rows_dropped_paper_in_sysTEm"] == 1
+    assert rep["dropped_as_duplicate"] == {}
     assert (df["source"] == "sysTEm").sum() == 5
 
 

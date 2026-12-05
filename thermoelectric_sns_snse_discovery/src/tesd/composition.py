@@ -67,7 +67,19 @@ def parse_formula(formula: str) -> Dict[str, float]:
             total[el] = total.get(el, 0.0) + v
     if not total:
         raise FormulaError(f"no elements in {formula!r}")
+    unknown = sorted(el for el in total if not _is_element(el))
+    if unknown:  # e.g. Starrydata typos 'AI' for Al, 'TI' for Tl: excluded, never guessed
+        raise FormulaError(f"unknown element symbol(s) {unknown} in {formula!r}")
     return {k: v for k, v in total.items() if v > 0}
+
+
+def _is_element(symbol: str) -> bool:
+    from ._vendor import elements as _E
+    try:
+        _E.ELEMENTS[symbol]
+        return True
+    except KeyError:
+        return False
 
 
 def normalise(comp: Dict[str, float]) -> Dict[str, float]:

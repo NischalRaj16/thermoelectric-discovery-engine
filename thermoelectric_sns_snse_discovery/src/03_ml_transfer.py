@@ -9,6 +9,7 @@ and models/run_meta.json.
 """
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -30,16 +31,26 @@ def run(split, out_dir: Path, cfg: MLConfig, log=print):
     write_metrics(res, out_dir / "cv_metrics.json")
     for s, df in res["oof"].items():
         df.assign(T_K=split.Xt["T_K"], comp_key=split.groups).to_csv(out_dir / f"oof_{s}.csv", index=False)
-    # write the provenance first, so a failure below never leaves new models under old metadata
     meta = {"trained_on_synthetic": split.synthetic,
             "data_hash": data_hash(split.target_train) + "/" + data_hash(split.source),
             "n_source": len(split.Xs), "n_target": len(split.Xt),
             "features": list(split.Xs.columns)}
-    (out_dir.parent / "run_meta.json").write_text(json.dumps(meta, indent=2))
     ens = fit_final(split.Xs, split.Ys, split.Xt, split.Yt, cfg,
                     meta={"trained_on_synthetic": split.synthetic})
-    ens.save(out_dir / "ensemble.joblib")
-    joblib.dump(NearestNeighbourDomain(split.Xt), out_dir / "domain.joblib")
+    # publish one consistent generation: stage every file, then swap them in with the metadata;
+    # if fitting fails above, the previous models and metadata are untouched. During the swap,
+    # run_meta is first invalidated so a crash can never pair old models with new provenance.
+    staged = {out_dir / "ensemble.joblib": out_dir / ".ensemble.joblib.tmp",
+              out_dir / "domain.joblib": out_dir / ".domain.joblib.tmp"}
+    ens.save(staged[out_dir / "ensemble.joblib"])
+    joblib.dump(NearestNeighbourDomain(split.Xt), staged[out_dir / "domain.joblib"])
+    meta_path = out_dir.parent / "run_meta.json"
+    meta_path.unlink(missing_ok=True)
+    for final, tmp in staged.items():
+        os.replace(tmp, final)
+    tmp_meta = meta_path.with_suffix(".json.tmp")
+    tmp_meta.write_text(json.dumps(meta, indent=2))
+    os.replace(tmp_meta, meta_path)
     return res
 
 

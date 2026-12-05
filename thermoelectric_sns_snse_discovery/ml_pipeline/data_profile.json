@@ -2,9 +2,9 @@
   "schema_version": "1",
   "created": "2026-12-05",
   "shape": {
-    "n_rows": 8577,
+    "n_rows": 91350,
     "n_cols": 12,
-    "memory_mb": 2.54,
+    "memory_mb": 29.05,
     "sampled": false,
     "sample_rows": null
   },
@@ -18,146 +18,148 @@
   "columns": {
     "comp_key": {
       "kind": "categorical",
-      "missing_frac": 0.029,
-      "n_unique": 1390,
-      "unique_frac": 0.1621,
-      "n_levels": 1390,
+      "missing_frac": 0.0039,
+      "n_unique": 8472,
+      "unique_frac": 0.0927,
+      "n_levels": 8472,
       "top": {
-        "Cu0.6667Se0.3333": 0.0086,
-        "Ge0.5Te0.5": 0.0064,
-        "Sn0.5Te0.5": 0.0052,
-        "Se0.5Sn0.5": 0.0049,
-        "Bi0.25Cu0.25O0.25Se0.25": 0.0048
+        "Ca0.1875Co0.25O0.5625": 0.0137,
+        "Bi0.1Sb0.3Te0.6": 0.0076,
+        "Se0.5Sn0.5": 0.0061,
+        "Bi0.4Te0.6": 0.0055,
+        "Bi0.08Sb0.32Te0.6": 0.0044
       }
     },
     "host": {
       "kind": "categorical",
       "missing_frac": 0.0,
       "n_unique": 3,
-      "unique_frac": 0.0003,
+      "unique_frac": 0.0,
       "n_levels": 3,
       "top": {
-        "other": 0.9699,
-        "SnSe": 0.0268,
-        "SnS": 0.0033
+        "other": 0.9742,
+        "SnSe": 0.0222,
+        "SnS": 0.0036
       }
     },
     "is_target_family": {
       "kind": "bool",
       "missing_frac": 0.0,
       "n_unique": 2,
-      "unique_frac": 0.0002,
+      "unique_frac": 0.0,
       "n_levels": 2,
       "top": {
-        "False": 0.9699,
-        "True": 0.0301
+        "False": 0.9742,
+        "True": 0.0258
       }
     },
     "T_K": {
       "kind": "numeric",
       "missing_frac": 0.0,
-      "n_unique": 616,
-      "unique_frac": 0.0718,
+      "n_unique": 618,
+      "unique_frac": 0.0068,
       "min": 10.0,
-      "median": 522.0,
+      "median": 550.0,
       "max": 1275.0,
-      "skew": 0.5826,
-      "outlier_frac": 0.0042
+      "skew": 0.4713,
+      "outlier_frac": 0.0051
     },
     "sigma_S_cm": {
       "kind": "numeric",
-      "missing_frac": 0.0001,
-      "n_unique": 7495,
-      "unique_frac": 0.8738,
-      "min": 0.0,
-      "median": 315.805,
+      "missing_frac": 0.0,
+      "n_unique": 89926,
+      "unique_frac": 0.9844,
+      "min": -0.0606,
+      "median": 466.2363,
       "max": 946445.51,
-      "skew": 89.1741,
-      "outlier_frac": 0.0801
+      "skew": 214.5134,
+      "outlier_frac": 0.0568
     },
     "S_uV_K": {
       "kind": "numeric",
-      "missing_frac": 0.0003,
-      "n_unique": 6718,
-      "unique_frac": 0.7833,
+      "missing_frac": 0.0,
+      "n_unique": 89132,
+      "unique_frac": 0.9757,
       "min": -1174.0,
-      "median": 69.005,
-      "max": 1235.43,
-      "skew": 0.0451,
-      "outlier_frac": 0.004
+      "median": 61.718,
+      "max": 1306.9115,
+      "skew": 0.0323,
+      "outlier_frac": 0.0014
     },
     "kappa_W_mK": {
       "kind": "numeric",
-      "missing_frac": 0.0726,
-      "n_unique": 5256,
-      "unique_frac": 0.6128,
-      "min": 0.07,
-      "median": 1.3225,
-      "max": 77.16,
-      "skew": 9.0039,
-      "outlier_frac": 0.0754
+      "missing_frac": 0.0068,
+      "n_unique": 87504,
+      "unique_frac": 0.9579,
+      "min": 0.0585,
+      "median": 2.102,
+      "max": 92.9885,
+      "skew": 6.3308,
+      "outlier_frac": 0.05
     },
     "zT_calc": {
       "kind": "numeric",
-      "missing_frac": 0.0728,
-      "n_unique": 7950,
-      "unique_frac": 0.9269,
-      "min": 0.0,
-      "median": 0.2824,
-      "max": 3.0803,
-      "skew": 1.6979,
-      "outlier_frac": 0.0378
+      "missing_frac": 0.0068,
+      "n_unique": 90697,
+      "unique_frac": 0.9929,
+      "min": -0.0006,
+      "median": 0.2873,
+      "max": 4.5086,
+      "skew": 1.4618,
+      "outlier_frac": 0.0209
     },
     "is_single_crystal": {
       "kind": "numeric",
       "missing_frac": 0.0,
       "n_unique": 2,
-      "unique_frac": 0.0002,
+      "unique_frac": 0.0,
       "min": 0.0,
       "median": 0.0,
       "max": 1.0,
-      "skew": 16.5462,
+      "skew": 15.6174,
       "outlier_frac": 0.0
     },
     "formula_type": {
       "kind": "categorical",
       "missing_frac": 0.0,
       "n_unique": 2,
-      "unique_frac": 0.0002,
+      "unique_frac": 0.0,
       "n_levels": 2,
       "top": {
-        "stoichiometric": 0.971,
-        "mixed": 0.029
+        "stoichiometric": 0.9973,
+        "mixed": 0.0027
       }
     },
     "wf_violation": {
       "kind": "bool",
       "missing_frac": 0.0,
       "n_unique": 2,
-      "unique_frac": 0.0002,
+      "unique_frac": 0.0,
       "n_levels": 2,
       "top": {
-        "False": 0.9837,
-        "True": 0.0163
+        "False": 0.9927,
+        "True": 0.0073
       }
     },
     "source": {
       "kind": "categorical",
       "missing_frac": 0.0,
-      "n_unique": 1,
+      "n_unique": 5,
       "unique_frac": 0.0001,
-      "n_levels": 1,
+      "n_levels": 5,
       "top": {
-        "sysTEm": 1.0
+        "Starrydata2:20250501_clean50K": 0.8832,
+        "sysTEm": 0.0939,
+        "Starrydata2:20261116": 0.0224,
+        "Fakhri2026:source_data": 0.0004,
+        "ESTM": 0.0001
       }
     }
   },
   "duplicates": {
-    "exact_row_frac": 0.0
+    "exact_row_frac": 0.0001
   },
-  "constant_columns": [
-    "source"
-  ],
+  "constant_columns": [],
   "high_cardinality_categoricals": [
     "comp_key"
   ],
@@ -172,7 +174,7 @@
     }
   ],
   "traits": {
-    "n_rows": 8577,
+    "n_rows": 91350,
     "n_features": 11,
     "task": "regression",
     "minority_frac": null,

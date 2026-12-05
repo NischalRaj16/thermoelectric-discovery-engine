@@ -14,6 +14,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from tesd.data_pipeline import build_dataset, data_hash  # noqa: E402
+from tesd import extra_sources as xs  # noqa: E402
+from tesd.composition import is_target_family, parse_formula  # noqa: E402
+
+
+def _is_target(f):
+    try:
+        return is_target_family(parse_formula(str(f)))
+    except Exception:
+        return False
 
 
 def main(argv=None):
@@ -21,12 +30,29 @@ def main(argv=None):
     ap.add_argument("--system", default=ROOT / "data/raw/sysTEm_raw/sysTEm_raw/sysTEm_dataset.xlsx")
     ap.add_argument("--estm", default=ROOT / "data/raw/ESTM_Dataset/estm_clean_4830.csv")
     ap.add_argument("--overrides", default=ROOT / "config/crystallinity_overrides.csv")
+    ap.add_argument("--starry-dir", default=ROOT / "data/raw/starrydata2")
+    ap.add_argument("--fakhri-dir", default=ROOT / "data/raw/source_data/fakhri2026_sns_naag")
+    ap.add_argument("--no-extras", action="store_true", help="sysTEm + ESTM only (the first build)")
     ap.add_argument("--zt-tol", type=float, default=0.20)
     ap.add_argument("--out", default=ROOT / "data/processed/merged_dataset.csv")
     a = ap.parse_args(argv)
     for name, p in (("sysTEm", a.system), ("ESTM", a.estm)):
         print(f"{name:7s}: {'found' if Path(p).exists() else 'MISSING'}  {p}")
-    df, rep = build_dataset(a.system, a.estm, a.overrides, a.zt_tol)
+    extras, extra_rep = [], {}
+    if not a.no_extras:
+        sd = Path(a.starry_dir)
+        if (Path(a.fakhri_dir) / "Figure 2.xlsx").exists():
+            extras.append(xs.load_fakhri2026(a.fakhri_dir)); print("Fakhri 2026 source data: found")
+        if (sd / "snsse_samples_20261116.csv.gz").exists():
+            cur, extra_rep["starrydata_snsse_20261116"] = xs.load_starrydata_curves(
+                sd / "snsse_samples_20261116.csv.gz", sd / "snsse_curves_20261116.csv.gz",
+                keep_composition=_is_target)
+            extras.append(cur); print("Starrydata2 SnS/SnSe curves 2026-11-16: found")
+        if (sd / "starrydata2_clean_50K.csv").exists():
+            extras.append(xs.load_estm_format(sd / "starrydata2_clean_50K.csv", "Starrydata2:20250501_clean50K"))
+            print("Starrydata2 clean 50 K table (2025-05-01): found")
+    df, rep = build_dataset(a.system, a.estm, a.overrides, a.zt_tol, extras=extras)
+    rep["extra_loaders"] = extra_rep
     rep["data_hash"] = data_hash(df)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(a.out, index=False)

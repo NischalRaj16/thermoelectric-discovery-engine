@@ -16,6 +16,7 @@ from .screening import NearestNeighbourDomain, consensus
 
 ML_FILE = "ml_transfer/ensemble.joblib"
 NN_FILE = "dl_transfer_pinn/model.pt"
+DEPLOY_FILE = "deploy.json"
 META_FILE = "run_meta.json"
 DOMAIN_FILE = "ml_transfer/domain.joblib"
 
@@ -25,7 +26,7 @@ class SyntheticModelError(RuntimeError):
 
 
 class Predictor:
-    def __init__(self, models_dir, allow_synthetic: bool = False, use_nn: bool = True):
+    def __init__(self, models_dir, allow_synthetic: bool = False, use_nn: Optional[bool] = None):
         self.dir = Path(models_dir)
         meta_p = self.dir / META_FILE
         if not meta_p.exists():
@@ -44,6 +45,9 @@ class Predictor:
         self.domain: Optional[NearestNeighbourDomain] = (
             joblib.load(self.dir / DOMAIN_FILE) if (self.dir / DOMAIN_FILE).exists() else None)
         self.nn = None
+        if use_nn is None:  # deployment choice made on cross-validation, recorded in models/deploy.json
+            dp = self.dir / DEPLOY_FILE
+            use_nn = bool(json.loads(dp.read_text()).get("use_nn", True)) if dp.exists() else True
         if use_nn and (self.dir / NN_FILE).exists():
             from .pinn import PhysicsNN
             self.nn = PhysicsNN.load(self.dir / NN_FILE)

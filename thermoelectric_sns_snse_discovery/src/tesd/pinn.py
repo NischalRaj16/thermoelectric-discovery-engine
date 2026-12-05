@@ -84,7 +84,7 @@ class PhysicsNN:
         self.net = _Net(len(self.features), self.cfg)
         self.x_mu = self.x_sd = self.y_mu = self.y_sd = None
         self.history = {"pretrain": [], "finetune": []}
-        self.trained_on_synthetic = False
+        self.trained_on_synthetic = True  # unknown provenance until a caller sets it
 
     # ----- scaling (statistics from the rows passed to pretrain only) -----
     def _set_scalers(self, X: pd.DataFrame, Y: pd.DataFrame):

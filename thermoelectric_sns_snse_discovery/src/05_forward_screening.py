@@ -32,7 +32,7 @@ def extrapolation_note(row) -> str:
     return "; ".join(notes)
 
 
-def run(models_dir: Path, out_dir: Path, k_spread=1.0, top=25, allow_synthetic=False, use_nn=True, log=print):
+def run(models_dir: Path, out_dir: Path, k_spread=1.0, top=25, allow_synthetic=False, use_nn=None, log=print):
     pred = Predictor(models_dir, allow_synthetic=allow_synthetic, use_nn=use_nn)
     cands = generate_candidates()
     frame = candidates_frame(cands)
@@ -71,7 +71,7 @@ def main(argv=None):
     ap.add_argument("--models", default=str(ROOT / "models"))
     ap.add_argument("--out", default=str(ROOT / "outputs"))
     a = ap.parse_args(argv)
-    ranked, rep = run(Path(a.models), Path(a.out), a.k_spread, a.top, a.allow_synthetic, not a.no_nn)
+    ranked, rep = run(Path(a.models), Path(a.out), a.k_spread, a.top, a.allow_synthetic, (False if a.no_nn else None))
     cols = ["formula", "doping_class", "is_single_crystal", "zT_avg", "zT_peak", "T_peak_K", "zT_spread",
             "score", "sign_mismatch", "ood_frac"]
     print(ranked.head(a.top)[cols].round(3).to_string())

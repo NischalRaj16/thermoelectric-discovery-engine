@@ -1,0 +1,5 @@
+{
+  "use_nn": false,
+  "decided": "2026-12-05",
+  "reason": "v2 cross-validation (GroupKFold by composition, 300-600 K zT MAE): xgb_transfer+cat_weighted 0.159, with the NN 0.181, NN alone 0.281. The NN stays trained and reported; it is left out of the deployed consensus. Decided on validation only; the test set was not used."
+}

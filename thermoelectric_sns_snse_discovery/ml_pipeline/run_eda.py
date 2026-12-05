@@ -5,15 +5,12 @@ import numpy as np, pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src")); sys.path.insert(0, str(HERE))
 import guard
-from tesd.data_pipeline import build_dataset, trainable_mask
+from tesd.data_pipeline import trainable_mask
 
 root = HERE.parent
-df, rep = build_dataset(root/"data/raw/sysTEm_raw/sysTEm_raw/sysTEm_dataset.xlsx",
-                        root/"data/raw/ESTM_Dataset/estm_clean_4830.csv",
-                        root/"config/crystallinity_overrides.csv")
-(root/"data/processed").mkdir(parents=True, exist_ok=True)
-df.to_csv(root/"data/processed/merged_dataset.csv", index=False)
-(HERE/"data_report.json").write_text(json.dumps(rep, indent=2, default=str))
+# the merged dataset (all sources) is built by src/01_data_pipeline.py; this script only reads it
+df = pd.read_csv(root/"data/processed/merged_dataset.csv", low_memory=False)
+rep = json.loads((root/"outputs/data_report.json").read_text()) if (root/"outputs/data_report.json").is_file() else {}
 view = df.assign(sigma_S_cm=df.sigma_S_m/100, S_uV_K=df.S_V_K*1e6)[
     ["comp_key","host","is_target_family","T_K","sigma_S_cm","S_uV_K","kappa_W_mK","zT_calc",
      "is_single_crystal","formula_type","wf_violation","source"]]
