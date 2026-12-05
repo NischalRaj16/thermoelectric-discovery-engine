@@ -75,3 +75,22 @@ def test_merge_drops_estm_paper_in_system_and_extra_duplicates():
     out, rep = merge_sources(system, estm, [extra])
     assert rep["estm_rows_dropped_paper_in_sysTEm"] == 1
     assert sorted(out.doi.tolist()) == ["10.1/a", "10.1/c", "10.1/z"]
+
+
+def test_blank_dois_never_match():
+    def rows(source, doi, formula):
+        return _frame(source, source, doi, formula, [300.0], [1e4], [3e-4], [1.0], np.nan)
+    system = rows("sysTEm", np.nan, "SnSe")
+    estm = rows("ESTM", "", "SnS")
+    extra = rows("SD", "nan", "SnSe")
+    assert system.doi.isna().all() and estm.doi.isna().all() and extra.doi.isna().all()
+    out, rep = merge_sources(system, estm, [extra])
+    assert rep["estm_rows_dropped_paper_in_sysTEm"] == 0
+    assert len(out) == 3
+
+
+def test_merge_extras_only():
+    ex1 = _frame("A", "A", "10.1/a", "SnSe", [300.0], [1e4], [3e-4], [1.0], np.nan)
+    ex2 = _frame("B", "B", "10.1/a", "SnSe", [350.0], [1e4], [3e-4], [1.0], np.nan)
+    out, rep = merge_sources(None, None, [ex1, ex2])
+    assert out.source.tolist() == ["A"] and rep["dropped_as_duplicate"]["B"] == 1

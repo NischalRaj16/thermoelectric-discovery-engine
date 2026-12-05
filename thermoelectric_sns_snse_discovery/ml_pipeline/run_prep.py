@@ -24,12 +24,21 @@ OLD_SOURCES = ("sysTEm", "ESTM")
 
 def frames(df: pd.DataFrame):
     """(target rows, source rows, new-paper pool) exactly as the split sees them."""
+    # papers already in the old sources, taken before any row filter so none can slip into the pool
+    old_dois = set(df.loc[df.source.isin(OLD_SOURCES), "doi"].dropna())
     df = df[trainable_mask(df)].reset_index(drop=True)
     tgt = df[df.is_target_family].drop_duplicates().reset_index(drop=True)
     src = df[~df.is_target_family].reset_index(drop=True)
-    old_dois = set(df.loc[df.source.isin(OLD_SOURCES), "doi"].dropna())
     pool = tgt[~tgt.source.isin(OLD_SOURCES) & tgt.doi.notna() & ~tgt.doi.isin(old_dois)].reset_index(drop=True)
     return tgt, src, pool
+
+
+def train_frames(tgt: pd.DataFrame, src: pd.DataFrame, test_dois):
+    """Target and source training rows: nothing from a test paper, target family or not."""
+    test_dois = set(test_dois)
+    train_t = tgt[~tgt.doi.isin(test_dois)].reset_index(drop=True)
+    leak = src.doi.isin(test_dois)
+    return train_t, src[~leak].reset_index(drop=True), int(leak.sum())
 
 
 def test_frame(df: pd.DataFrame, test_dois) -> pd.DataFrame:
@@ -40,10 +49,12 @@ def test_frame(df: pd.DataFrame, test_dois) -> pd.DataFrame:
 if __name__ == "__main__":
     df = pd.read_csv(ROOT / "data/processed/merged_dataset.csv")
     tgt, src, pool = frames(df)
+    if pool.empty:
+        sys.exit("no new-paper rows to draw a test from; the frozen split is left untouched")
     _tr, _val, test_t = guard.split(pool, target="zT_calc", group_col="doi", test_size=0.2, val_size=0.0,
                                     seed=0, state_dir=HERE)
     test_dois = sorted(test_t.doi.unique())
-    train_t = tgt[~tgt.doi.isin(test_dois)].reset_index(drop=True)
+    train_t, src, src_leak = train_frames(tgt, src, test_dois)
     assert len(train_t) + len(test_t) == len(tgt)
     guard.check_no_overlap(train_t, test_t)
 
@@ -65,6 +76,7 @@ if __name__ == "__main__":
              "target_test_groups": sorted(test_t.comp_key.unique()),
              "test_compositions_unseen_in_training": unseen,
              "test_rows_near_duplicate_of_training": near_dup,
+             "source_rows_dropped_from_test_papers": src_leak,
              "target_train_groups": sorted(train_t.comp_key.unique())}
     (HERE / "split.json").write_text(json.dumps(split, indent=2))
 

@@ -43,10 +43,12 @@ def main(argv=None):
         sd = Path(a.starry_dir)
         if (Path(a.fakhri_dir) / "Figure 2.xlsx").exists():
             extras.append(xs.load_fakhri2026(a.fakhri_dir)); print("Fakhri 2026 source data: found")
-        if (sd / "snsse_samples_20261116.csv.gz").exists():
+        smp_f, cur_f = sd / "snsse_samples_20261116.csv.gz", sd / "snsse_curves_20261116.csv.gz"
+        if smp_f.exists() != cur_f.exists():
+            print(f"Starrydata2 SnS/SnSe curves: SKIPPED, need both {smp_f.name} and {cur_f.name}")
+        elif smp_f.exists():
             cur, extra_rep["starrydata_snsse_20261116"] = xs.load_starrydata_curves(
-                sd / "snsse_samples_20261116.csv.gz", sd / "snsse_curves_20261116.csv.gz",
-                keep_composition=_is_target)
+                smp_f, cur_f, keep_composition=_is_target)
             extras.append(cur); print("Starrydata2 SnS/SnSe curves 2026-11-16: found")
         if (sd / "starrydata2_clean_50K.csv").exists():
             extras.append(xs.load_estm_format(sd / "starrydata2_clean_50K.csv", "Starrydata2:20250501_clean50K"))

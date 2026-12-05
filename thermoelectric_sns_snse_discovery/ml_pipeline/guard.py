@@ -150,15 +150,17 @@ def split(
     state_dir = Path(state_dir)
     state_dir.mkdir(parents=True, exist_ok=True)
     fp = _fingerprint(test)
-    touches = 0
+    touches, consumed = 0, []
     if (state_dir / STATE_FILE).is_file():
         old = json.loads((state_dir / STATE_FILE).read_text())
+        consumed = list(old.get("overrides_consumed", []))  # a used override never becomes valid again
         if old.get("test_fingerprint") == fp:
             touches = int(old.get("test_touches", 0))  # same test set: it stays used
     (state_dir / STATE_FILE).write_text(json.dumps({
         "test_fingerprint": fp,
         "n_test": int(len(test)),
         "test_touches": touches,
+        "overrides_consumed": consumed,
         "duplicates_dropped": int(dropped),
         "split": kind,
         "created": date.today().isoformat(),
@@ -177,12 +179,16 @@ class TestSetTampered(LeakageError):
 _NEGATED = re.compile(r"\b(?:not|pending|awaiting|todo)\b", re.I)
 
 
-def _override_allows(pipeline_md: Path, what: str) -> bool:
+def _override_lines(pipeline_md: Path, what: str) -> list[str]:
     if not pipeline_md.is_file():
-        return False
+        return []
     # only the documented record counts: "- Override: <what> - ...", at the start of a line
     line = re.compile(r"^\s*-\s*Override:\s*" + re.escape(what) + r"\s+-.*$", re.I | re.M)
-    return any(not _NEGATED.search(m.group(0)) for m in line.finditer(pipeline_md.read_text()))
+    return [m.group(0).strip() for m in line.finditer(pipeline_md.read_text()) if not _NEGATED.search(m.group(0))]
+
+
+def _override_allows(pipeline_md: Path, what: str) -> bool:
+    return bool(_override_lines(pipeline_md, what))
 
 
 def final_test(
@@ -206,11 +212,16 @@ def final_test(
     state = json.loads(state_path.read_text())
     if _fingerprint(test) != state["test_fingerprint"]:
         raise TestSetTampered("this is not the test set frozen at step 6")
-    if state["test_touches"] >= 1 and not _override_allows(pipeline_md, "final test"):
-        raise TestSetAlreadyUsed(
-            "the test set has already been evaluated once; agree a new test strategy with the user "
-            "and record `- Override: final test - ...` in PIPELINE.md before evaluating again"
-        )
+    if state["test_touches"] >= 1:
+        # each recorded override authorises exactly one further evaluation and is then consumed
+        consumed = state.setdefault("overrides_consumed", [])
+        fresh = [l for l in _override_lines(pipeline_md, "final test") if l not in consumed]
+        if not fresh:
+            raise TestSetAlreadyUsed(
+                "the test set has already been evaluated once; agree a new test strategy with the user "
+                "and record a new `- Override: final test - ...` line in PIPELINE.md before evaluating again"
+            )
+        consumed.append(fresh[0])
 
     # consumed as soon as the model sees the test features, even if a callback then fails
     state["test_touches"] += 1

@@ -19,6 +19,14 @@ Data v2: sysTEm + ESTM + Starrydata2 + Fakhri 2026 (see [docs/DATA_SOURCES.md](d
 | deployed consensus, cross-validation by composition | 0.127 | 0.159 |
 | deployed consensus, one-time test | 0.243 (5 compositions) | **0.163** (9 papers never seen, 369 rows) |
 | same test, the 26 compositions never seen in training | | 0.215 |
+| same test without paper 10.1021/jacs.7b05881 (see below) | | 0.183 (8 papers, baseline 0.339) |
+
+**Leak found after the test.** Nine non-SnS/SnSe rows (`Na0.01(Sn0.8Pb0.2)0.99Se`, Starrydata2
+clean 50 K) from one test paper, 10.1021/jacs.7b05881, were left in the source training set. The
+split now removes every row of a test paper from training. Scored on the 8 untouched papers the
+test MAE is 0.183 (that one paper alone scored 0.098), so 0.183 is the honest headline number.
+The models were not retrained and the test was not re-run: a second evaluation needs a new agreed
+test strategy.
 
 The v2 test is one-time and DOI-grouped: whole papers absent from the training sources. Treat a
 predicted zT as about ±0.2. The Seebeck sign is right on 90 % of test rows and 81 % of n-type rows

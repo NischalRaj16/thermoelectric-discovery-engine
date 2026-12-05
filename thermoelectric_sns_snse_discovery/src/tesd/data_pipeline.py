@@ -38,10 +38,13 @@ ESTM_COLS = {"formula": "formula", "T": "T", "S": "seebeck_uV_K", "sigma": "sigm
              "kappa": "kappa", "zt": "zt", "doi": "doi"}
 
 
-def normalise_doi(doi) -> str:
-    s = str(doi or "").strip().lower()
+def normalise_doi(doi):
+    """Lower-case DOI without resolver prefix; NaN when blank, so missing DOIs never match each other."""
+    if doi is None or (isinstance(doi, float) and np.isnan(doi)):
+        return np.nan
+    s = str(doi).strip().lower()
     s = re.sub(r"^https?://(dx\.)?doi\.org/", "", s)
-    return s
+    return np.nan if s in ("", "nan", "none", "null") else s
 
 
 def _to_num(s: pd.Series) -> pd.Series:
@@ -149,19 +152,22 @@ def merge_sources(system: Optional[pd.DataFrame], estm: Optional[pd.DataFrame],
     """
     if system is not None and estm is not None:
         n0 = len(estm)
-        estm = estm[~estm["doi"].isin(set(system["doi"]))]
+        estm = estm[~estm["doi"].isin(set(system["doi"].dropna()))]
         estm_paper_drop = n0 - len(estm)
     else:
         estm_paper_drop = 0
-    frames = [f for f in (system, estm) if f is not None]
+    frames = [f for f in (system, estm) if f is not None and len(f)]
+    extras = [e for e in extras if e is not None and len(e)]
     if not frames and not extras:
         raise ValueError("no data source loaded")
-    df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
-    if len(df):
-        df = _parse_rows(df)
+    if not frames:  # extras only: start from the first one, then add the rest below
+        first, extras = extras[0], list(extras[1:])
+        frames = [first]
+    df = pd.concat(frames, ignore_index=True)
+    df = _parse_rows(df)
     sig3 = df["sigma_S_m"].map(lambda v: float(f"{v:.3g}") if pd.notna(v) and v != 0 else v)
     key_comp = df["comp_key"].fillna(df["formula_raw"])
-    df["_dedup_key"] = (df["doi"] + "|" + key_comp + "|" + df["T_K"].round(0).astype(str)
+    df["_dedup_key"] = (df["doi"].fillna("") + "|" + key_comp + "|" + df["T_K"].round(0).astype(str)
                         + "|" + sig3.astype(str))
     df["_prio"] = (df["source"] != "sysTEm").astype(int)
     before = df["source"].value_counts().to_dict()
@@ -176,9 +182,11 @@ def merge_sources(system: Optional[pd.DataFrame], estm: Optional[pd.DataFrame],
             continue
         ex = _parse_rows(ex)
         name = ex["source"].iloc[0]
-        have = set(zip(df["doi"], df["comp_key"].fillna(df["formula_raw"])))
+        # paper-level match needs a real DOI on both sides; a row without one is always kept
+        have = set(zip(df["doi"], df["comp_key"].fillna(df["formula_raw"]))
+                   ) if len(df) else set()
         k = list(zip(ex["doi"], ex["comp_key"].fillna(ex["formula_raw"])))
-        keep = np.array([kk not in have for kk in k])
+        keep = np.array([pd.isna(d) or (d, c) not in have for d, c in k])
         report["rows_before"][name] = int(len(ex))
         report["dropped_as_duplicate"][name] = int((~keep).sum())
         df = pd.concat([df, ex[keep]], ignore_index=True)

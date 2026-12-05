@@ -1,0 +1,56 @@
+"""Split v2 leakage rules and the one-use test override (all frames built in memory)."""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+ML = Path(__file__).resolve().parents[1] / "ml_pipeline"
+sys.path.insert(0, str(ML))
+import guard  # noqa: E402
+from run_prep import frames, train_frames  # noqa: E402
+
+
+def _rows(source, doi, comp, target, n=1):
+    return pd.DataFrame({"source": [source] * n, "doi": [doi] * n, "comp_key": [comp] * n,
+                         "is_target_family": [target] * n, "T_K": np.arange(n) * 50.0 + 300,
+                         "sigma_S_m": 1e4, "S_V_K": 3e-4, "kappa_W_mK": 1.0, "zT_calc": 0.5})
+
+
+def test_source_rows_of_test_papers_never_reach_training():
+    tgt = pd.concat([_rows("SD", "10.1/t", "SnSe", True), _rows("SD", "10.1/k", "SnS", True)])
+    src = pd.concat([_rows("SD", "10.1/t", "PbSe", False, 3), _rows("sysTEm", "10.1/o", "PbTe", False)])
+    train_t, src_tr, leak = train_frames(tgt, src, ["10.1/t"])
+    assert leak == 3
+    assert "10.1/t" not in set(train_t.doi) | set(src_tr.doi)
+
+
+def test_old_paper_dois_taken_before_row_filter(monkeypatch):
+    import run_prep
+    df = pd.concat([_rows("sysTEm", "10.1/a", "SnSe", True), _rows("SD", "10.1/a", "SnS", True),
+                    _rows("SD", "10.1/n", "SnS", True)], ignore_index=True)
+    # the sysTEm row is not trainable; its paper must still be barred from the pool
+    monkeypatch.setattr(run_prep, "trainable_mask", lambda d: d.source != "sysTEm")
+    _, _, pool = frames(df)
+    assert pool.doi.tolist() == ["10.1/n"]
+
+
+def test_override_allows_exactly_one_more_evaluation(tmp_path):
+    df = pd.DataFrame({"g": np.repeat(np.arange(10), 2), "x": np.arange(20.0), "y": np.arange(20.0)})
+    _, _, test = guard.split(df, target="y", group_col="g", test_size=0.2, val_size=0.0, state_dir=tmp_path)
+    md = tmp_path / "PIPELINE.md"
+    md.write_text("# log\n")
+    mae = lambda a, b: float(np.mean(np.abs(a - b)))  # noqa: E731
+    kw = dict(target="y", metric_fn=mae, state_dir=tmp_path, pipeline_md=md)
+    guard.final_test(lambda X: X["x"].to_numpy(), test, **kw)
+    with pytest.raises(guard.TestSetAlreadyUsed):
+        guard.final_test(lambda X: X["x"].to_numpy(), test, **kw)
+    md.write_text(md.read_text() + "- Override: final test - user approved a second evaluation 2026-12-05 - reason: x\n")
+    guard.final_test(lambda X: X["x"].to_numpy(), test, **kw)
+    with pytest.raises(guard.TestSetAlreadyUsed):  # the same override line is spent
+        guard.final_test(lambda X: X["x"].to_numpy(), test, **kw)
+    # re-running the split keeps the record of spent overrides
+    guard.split(df, target="y", group_col="g", test_size=0.2, val_size=0.0, state_dir=tmp_path)
+    assert len(json.loads((tmp_path / guard.STATE_FILE).read_text())["overrides_consumed"]) == 1

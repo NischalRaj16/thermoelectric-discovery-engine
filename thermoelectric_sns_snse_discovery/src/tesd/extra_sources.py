@@ -33,9 +33,13 @@ from .constants import UV_PER_K_TO_V_PER_K
 T_GRID_STEP = 50.0
 
 
-def _norm_doi(d) -> str:
-    s = str(d or "").strip().lower()
-    return re.sub(r"^https?://(dx\.)?doi\.org/", "", s)
+def _norm_doi(doi):
+    """Lower-case DOI without resolver prefix; NaN when blank, so missing DOIs never match each other."""
+    if doi is None or (isinstance(doi, float) and np.isnan(doi)):
+        return np.nan
+    s = str(doi).strip().lower()
+    s = re.sub(r"^https?://(dx\.)?doi\.org/", "", s)
+    return np.nan if s in ("", "nan", "none", "null") else s
 
 
 def _frame(source, init, doi, formula, T, sigma, S, kappa, zt, **extra) -> pd.DataFrame:
