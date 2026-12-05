@@ -45,6 +45,27 @@ n-type candidates (v2: 889), so the good sign agreement on measured test rows do
 to most untested n-type compositions. Triple-co-doped rows are essentially
 absent from the data, so triple candidates are extrapolations and are labelled as such.
 
+## Device efficiency (step 07)
+
+`src/07_device_efficiency.py` turns the predicted σ(T), S(T), κ(T) of the top 30 screening
+candidates (sign mismatches excluded) into the maximum conversion efficiency and power of one
+leg (default 3.5 × 3.5 × 7 mm, 300 → 600 K). `tesd/device.py` solves the 1D heat equation with
+Joule and Thomson heat; it ignores contact resistance and heat leaks, so read it as an upper
+bound for that material. Every deployed model is run separately, so each candidate carries an
+efficiency spread.
+
+It was checked against TEGNet (Li et al., *Nature* 2026, [doi 10.1038/s41586-026-10223-1](https://doi.org/10.1038/s41586-026-10223-1),
+Apache-2.0), whose emulators are fitted to finite-element runs. TEGNet cannot score new
+materials (each emulator is tied to one property curve), so it is used only as a reference:
+on its own SnSe and SnS curves the two agree within a median 5 % (SnSe) and 1.5 % (SnS) on
+maximum efficiency, and within 0.3 % on heat flow against the finite-element data
+(`ml_pipeline/run_device_check.py`, `device_check.json`, figure 17).
+
+Current result: the top candidates (Na-doped SnSe-SnS alloys, all out of domain) reach
+12-15 % predicted leg efficiency, with a spread of about ±3.5 points across models. For
+scale, TEGNet's own SnSe curve, a record single-crystal-like material, gives 16.3 % with the
+same leg. The zT prediction error, not the device model, is the main uncertainty.
+
 ## Layout
 
 ```
@@ -59,6 +80,7 @@ src/03_ml_transfer.py        GroupKFold: baselines, XGBoost transfer, CatBoost w
 src/04_dl_pinn_transfer.py   physics-constrained NN (Wiedemann-Franz + zT-identity losses), 2-stage
 src/05_forward_screening.py  enumerate valid candidates, consensus prediction, rank, flag
 src/06_inverse_design.py     differential evolution per dopant family, x/y/z, n, precursor masses
+src/07_device_efficiency.py  1D single-leg generator efficiency for the top candidates (tesd/device.py)
 src/app_cli.py               predict | calc-x | calc-y | precursors | screen | inverse | (menu)
 src/tesd/                    the library the scripts call
 ml_pipeline/                 split, evaluation, error analysis, final test, figures
@@ -79,6 +101,7 @@ python src/04_dl_pinn_transfer.py
 python ml_pipeline/run_eval.py          # cross-validation comparison and figures
 python src/05_forward_screening.py
 python src/06_inverse_design.py --host SnSe --maxiter 10
+python src/07_device_efficiency.py --top 30 --Th 600 --Tc 300
 python -m pytest -q tests
 ```
 

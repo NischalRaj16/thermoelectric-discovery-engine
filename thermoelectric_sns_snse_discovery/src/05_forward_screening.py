@@ -56,8 +56,9 @@ def run(models_dir: Path, out_dir: Path, k_spread=1.0, top=25, allow_synthetic=F
               "top": ranked.head(top).reset_index()[["cand_id", "formula", "doping_class", "is_single_crystal",
                                                      "zT_avg", "zT_peak", "T_peak_K", "zT_spread", "score",
                                                      "sign_mismatch", "ood_frac"]].round(4).to_dict("records"),
-              "caveat": "Held-out test MAE of the consensus was 0.24 zT in 300-600 K (5 compositions). "
-                        "Differences between candidates smaller than that are not resolved by the model."}
+              "caveat": "Held-out test MAE of the consensus: see ml_pipeline/final_test.json (v3: 0.25 zT in "
+                        "300-600 K on 8 unseen papers). Differences between candidates smaller than that are "
+                        "not resolved by the model."}
     (out_dir / "screening_report.json").write_text(json.dumps(report, indent=1))
     return ranked, report
 

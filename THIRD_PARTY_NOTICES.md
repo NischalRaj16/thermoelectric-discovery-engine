@@ -136,3 +136,13 @@ requires your own API key.
 
 *If you believe anything in this repository is attributed incorrectly, please
 open an issue — it will be corrected.*
+
+---
+
+## TEGNet (reference check only, not vendored)
+
+`thermoelectric_sns_snse_discovery/ml_pipeline/run_device_check.py` loads TEGNet's published
+SnSe and SnS emulators from a separate clone of https://github.com/airannims/TEGNet
+(Apache-2.0; Li et al., *Nature* 2026, doi 10.1038/s41586-026-10223-1). It re-declares TEGNet's
+small network layout and input/output normalisation so the weights can be loaded; no TEGNet
+files are copied into this repository.

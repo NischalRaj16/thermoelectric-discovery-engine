@@ -1,0 +1,27 @@
+{
+ "what": "1D leg solver vs TEGNet emulator and its finite-element training data, same property curves",
+ "summary": {
+  "SnS": {
+   "n_operating_points": 40,
+   "eff_ours_mean_pct": 7.19,
+   "eff_tegnet_mean_pct": 7.13,
+   "eff_abs_diff_mean_pct_points": 0.11,
+   "eff_rel_diff_median_pct": 1.5,
+   "Pmax_rel_diff_median_pct": 2.0,
+   "fem_points": 38,
+   "V_rel_diff_median_pct_vs_fem": 3.0,
+   "Qc_rel_diff_median_pct_vs_fem": 0.1
+  },
+  "SnSe": {
+   "n_operating_points": 40,
+   "eff_ours_mean_pct": 9.05,
+   "eff_tegnet_mean_pct": 8.64,
+   "eff_abs_diff_mean_pct_points": 0.45,
+   "eff_rel_diff_median_pct": 5.2,
+   "Pmax_rel_diff_median_pct": 6.8,
+   "fem_points": 38,
+   "V_rel_diff_median_pct_vs_fem": 6.2,
+   "Qc_rel_diff_median_pct_vs_fem": 0.3
+  }
+ }
+}
